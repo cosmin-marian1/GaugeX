@@ -84,6 +84,10 @@ static bool parse_payload(obd_state_t *st, const uint8_t *p, uint16_t len)
         st->engine_load_pct = (float)a * 100.0f / 255.0f;
         st->valid_engine_load = true;
         return true;
+    case OBD_PID_OIL_TEMP:
+        st->oil_temp_c = (float)a - 40.0f;
+        st->valid_oil_temp = true;
+        return true;
     default:
         return false;
     }

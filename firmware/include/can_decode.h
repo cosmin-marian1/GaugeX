@@ -32,6 +32,7 @@ enum {
     OBD_PID_FUEL_LEVEL   = 0x2F,
     OBD_PID_BARO         = 0x33,
     OBD_PID_BATTERY      = 0x42,
+    OBD_PID_OIL_TEMP     = 0x5C,
 };
 
 #define OBD_SUPPORTED_SLOTS 7     /* 0x00,0x20,0x40,0x60,0x80,0xA0,0xC0 */
@@ -55,6 +56,7 @@ typedef struct {
     float battery_v;
     float baro_kpa;
     float engine_load_pct;
+    float oil_temp_c;
     bool  valid_rpm;
     bool  valid_speed;
     bool  valid_coolant;
@@ -64,6 +66,7 @@ typedef struct {
     bool  valid_battery;
     bool  valid_baro;
     bool  valid_engine_load;
+    bool  valid_oil_temp;
 
     /* supported-PID bitmaps, index = pid / 0x20 (0..6) */
     uint32_t supported[OBD_SUPPORTED_SLOTS];

@@ -1,7 +1,5 @@
-/* Headless LVGL 9 UI test: builds the gauges, feeds a decoded state, checks
- * the arc value. No SDL; used in CI without a display. */
+/* Headless LVGL 9 UI test: black background + three bars (RPM/oil/water). */
 #include <stdio.h>
-#include <math.h>
 
 #include "lvgl.h"
 
@@ -19,6 +17,17 @@ static int failures;
         }                                                                 \
     } while (0)
 
+static bool feed(obd_state_t *st, const uint8_t *d, uint8_t n)
+{
+    can_frame_t f = {0};
+    f.id = 0x7E8;
+    f.dlc = n;
+    for (uint8_t i = 0; i < n; i++) {
+        f.data[i] = d[i];
+    }
+    return can_decode_frame(st, &f);
+}
+
 int main(void)
 {
     lv_init();
@@ -27,15 +36,13 @@ int main(void)
     obd_state_t st;
     can_decode_init(&st);
 
-    /* 100 km/h */
-    uint8_t speed[] = {0x03, 0x41, 0x0D, 0x64};
-    can_frame_t f = {0};
-    f.id = 0x7E8;
-    f.dlc = 4;
-    for (int i = 0; i < 4; i++) {
-        f.data[i] = speed[i];
-    }
-    (void)can_decode_frame(&st, &f);
+    uint8_t rpm[] = {0x04, 0x41, 0x0C, 0x3E, 0x80};   /* 4000 rpm */
+    uint8_t oil[] = {0x03, 0x41, 0x5C, 0xA0};         /* 120 C */
+    uint8_t h2o[] = {0x03, 0x41, 0x05, 0x82};         /* 90 C */
+
+    CHECK(feed(&st, rpm, 5));
+    CHECK(feed(&st, oil, 4));
+    CHECK(feed(&st, h2o, 4));
 
     gauge_t g[GAUGE_COUNT];
     gauges_update(g, &st);
@@ -43,7 +50,13 @@ int main(void)
     ui_t *u = ui_create();
     ui_update(u, g);
 
-    CHECK(ui_arc_value(u) == 100);
+    int v0 = ui_bar_value(u, 0);   /* 4000 / 8000 = 0.50 */
+    int v1 = ui_bar_value(u, 1);   /* 120 / 160  = 0.75 */
+    int v2 = ui_bar_value(u, 2);   /* (90-40)/90 = 0.556 */
+
+    CHECK(v0 >= 495 && v0 <= 505);
+    CHECK(v1 >= 745 && v1 <= 755);
+    CHECK(v2 >= 550 && v2 <= 560);
 
     if (failures) {
         printf("%d FAILURE(S)\n", failures);

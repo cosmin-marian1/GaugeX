@@ -68,6 +68,7 @@ int main(int argc, char **argv)
             feed_obd(OBD_PID_SPEED, speed, 0, false);
             feed_obd(OBD_PID_RPM, (uint8_t)(raw >> 8), (uint8_t)raw, true);
             feed_obd(OBD_PID_COOLANT, 0x78u, 0, false);      /* 80 C */
+            feed_obd(OBD_PID_OIL_TEMP, 0xA0u, 0, false);     /* 120 C */
             feed_obd(OBD_PID_FUEL_LEVEL, 0xB2u, 0, false);   /* ~70 % */
             feed_obd(OBD_PID_BATTERY, 0x37u, 0x14u, true);   /* 14.1 V */
 

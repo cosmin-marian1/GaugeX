@@ -10,6 +10,7 @@ typedef enum {
     GAUGE_COOLANT,
     GAUGE_FUEL,
     GAUGE_BATTERY,
+    GAUGE_OIL_TEMP,
     GAUGE_COUNT
 } gauge_id_t;
 
