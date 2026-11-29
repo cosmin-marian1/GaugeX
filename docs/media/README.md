@@ -29,6 +29,10 @@ cp 3d-model/renders/firmware_in_enclosure.png docs/media/
 python3 firmware/host/capture/compose.py gif /tmp/frames /tmp/encl
 magick /tmp/encl/frame_*.png -resize 640x480 -colors 128 -delay 7 -loop 0 \
        docs/media/firmware_in_enclosure.gif
+
+# 3. slight yaw of the enclosure (pseudo-3D perspective)
+python3 firmware/host/capture/rotate.py /tmp/encl/frame_030.png \
+        docs/media/firmware_in_enclosure_rotate.gif
 ```
 
 `compose.py` pastes each 240×240 screen into the three tube centres of
