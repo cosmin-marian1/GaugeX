@@ -17,6 +17,9 @@ edit a value in two files.
    without explicit user approval.** Read-only inspection is fine.
 4. Before any fab export, item A1 in `pcb/OPEN-ITEMS.md` must be closed.
 5. End every task with `git log --oneline -3` and `git status`.
+6. **CAN transmit safety:** firmware issues **only mode 01 read requests**
+   (never write/clear/security modes). Hardware is TX-capable; listen-only
+   (`S` high) is the power-up/detection state.
 
 ## Tooling notes (verified 2026-11-28)
 

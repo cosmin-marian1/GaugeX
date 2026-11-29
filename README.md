@@ -2,7 +2,7 @@
 
 A compact three-gauge automotive pod: three GC9A01 1.28" round SPI displays in
 fused tubes, driven by an STM32G474, on one 3.3 V rail from switched ignition,
-with a listen-only CAN interface.
+with a CAN interface: TX-capable, listen-only at power-up for bus detection.
 
 | Part | State | Entry point |
 |---|---|---|
@@ -11,10 +11,23 @@ with a listen-only CAN interface.
 | PCB | routed, planes filled, DRC 0 errors | [`pcb/README.md`](pcb/README.md) |
 | BOM | generated from the schematic fields | [`pcb/BOM.md`](pcb/BOM.md) |
 | Buck / front-end model | proxy model, timings checked | [`pcb/sim/README.md`](pcb/sim/README.md) |
-| Firmware | not started | [`firmware/README.md`](firmware/README.md) |
+| Firmware | 3 LVGL tachometers, host tests + CI green | [`firmware/README.md`](firmware/README.md) |
 
 Everything still open — including the items that block fabrication — is in
 [`pcb/OPEN-ITEMS.md`](pcb/OPEN-ITEMS.md).
+
+## Preview
+
+![PCB, 3D render](docs/media/pcb_3d.png)
+
+![Firmware UI in the 3D enclosure (real 3D turntable)](docs/media/firmware_in_enclosure_turntable.gif)
+
+More in [`docs/media/`](docs/media/README.md).
+
+## What is tested
+
+Host tests, the headless LVGL UI test and the CI status are in
+[`docs/TESTING.md`](docs/TESTING.md); hardware bring-up is still open.
 
 ## Repository map
 
@@ -23,6 +36,7 @@ Everything still open — including the items that block fabrication — is in
 | `3d-model/` | parametric OpenSCAD source, checkers, STLs, renders |
 | `pcb/` | KiCad project (`pcb/GaugeX/`), design/BOM/status docs, simulation |
 | `docs/datasheets/` | datasheet PDFs + index with verified page citations |
+| `docs/media/` | firmware UI GIFs + 3D enclosure composites |
 | `docs/archive/` | superseded documents, kept for traceability only |
 | `firmware/` | STM32 firmware (placeholder) |
 
@@ -69,6 +83,9 @@ python3 pcb/sim/buck_sim.py
 ## Notes
 
 - No 5 V rail; the whole board runs from one 3.3 V rail.
-- CAN is listen-only by default (`S` pin on the transceiver).
+- CAN is TX-capable for OBD-II polling; listen-only at power-up (`S` pin high =
+  bus monitoring).
+- **Warning:** the CAN interface transmits only mode 01 read requests (OBD-II); it
+  never sends write/clear/security modes (`AGENTS.md` rule 6).
 - The three display modules are a separate purchase and are not in the BOM.
 - Datasheet citations are collected in [`docs/datasheets/INDEX.md`](docs/datasheets/INDEX.md).

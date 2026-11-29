@@ -1,4 +1,7 @@
 > **Archived 2026-11-27.** Superseded by `pcb/DESIGN.md` (design) and `pcb/OPEN-ITEMS.md` (open checks). This is the original requirements/decision log, kept for traceability only.
+>
+> **Note:** car-specific wording below (vehicle model / bus names) is historical;
+> the current design is universal — see `firmware/ARCHITECTURE.md`.
 
 # GaugeX — PCB specification (input for the planner)
 
