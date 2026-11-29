@@ -20,6 +20,17 @@ cmake -S . -B build && cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
+Optional headless LVGL 9 UI test (no SDL, runs in CI):
+
+```bash
+cmake -S . -B build-ui -DLVGL_DIR=/path/to/lvgl -DLV_CONF_DIR=size-probe
+cmake --build build-ui && ctest --test-dir build-ui --output-on-failure
+```
+
+The SDL2 simulator (`lv_port_pc_eclipse`) needs `SDL2-devel`, which is not
+installable without `sudo` here; the headless test covers object creation and
+value updates.
+
 `can_decode` consumes **only mode 01 read responses** (AGENTS.md rule 6). It
 handles ISO-TP single-frame and multi-frame reassembly, decodes a core PID set
 (RPM, speed, coolant, intake, throttle, fuel level, battery, baro, engine load)
@@ -32,5 +43,7 @@ and the supported-PID bitmaps.
 - [x] `can_decode` + `gauges` + host tests
 - [x] drivers skeleton (clock, fdcan, spi_dma, gc9a01, adc, buttons),
       `frame_ring`, `debounce`
+- [x] `ui` (LVGL 9) + headless UI test
+- [ ] SDL2 simulator (needs `SDL2-devel`)
 - [ ] drivers LL implementation (needs board + CubeG4)
-- [ ] LVGL UI + MCU integration
+- [ ] MCU integration
