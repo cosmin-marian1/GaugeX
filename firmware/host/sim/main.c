@@ -39,9 +39,11 @@ int main(int argc, char **argv)
     int max_frames = (argc > 1) ? atoi(argv[1]) : 0;
 
     lv_init();
-    lv_display_t *disp = lv_sdl_window_create(240, 240);
-    if (disp == NULL) {
-        fprintf(stderr, "sim: cannot create SDL window\n");
+    lv_display_t *d1 = lv_sdl_window_create(240, 240);
+    lv_display_t *d2 = lv_sdl_window_create(240, 240);
+    lv_display_t *d3 = lv_sdl_window_create(240, 240);
+    if (d1 == NULL || d2 == NULL || d3 == NULL) {
+        fprintf(stderr, "sim: cannot create SDL windows\n");
         return 1;
     }
     lv_sdl_mouse_create();

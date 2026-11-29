@@ -32,6 +32,8 @@ int main(void)
 {
     lv_init();
     lv_display_create(240, 240);
+    lv_display_create(240, 240);
+    lv_display_create(240, 240);
 
     obd_state_t st;
     can_decode_init(&st);
@@ -50,13 +52,13 @@ int main(void)
     ui_t *u = ui_create();
     ui_update(u, g);
 
-    int v0 = ui_bar_value(u, 0);   /* 4000 / 8000 = 0.50 */
-    int v1 = ui_bar_value(u, 1);   /* 120 / 160  = 0.75 */
-    int v2 = ui_bar_value(u, 2);   /* (90-40)/90 = 0.556 */
+    int v0 = ui_bar_value(u, 0);   /* RPM 4000 */
+    int v1 = ui_bar_value(u, 1);   /* oil 120 C */
+    int v2 = ui_bar_value(u, 2);   /* water 90 C */
 
-    CHECK(v0 >= 495 && v0 <= 505);
-    CHECK(v1 >= 745 && v1 <= 755);
-    CHECK(v2 >= 550 && v2 <= 560);
+    CHECK(v0 >= 3995 && v0 <= 4005);
+    CHECK(v1 >= 118 && v1 <= 122);
+    CHECK(v2 >= 88 && v2 <= 92);
 
     if (failures) {
         printf("%d FAILURE(S)\n", failures);

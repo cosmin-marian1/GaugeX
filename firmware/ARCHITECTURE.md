@@ -253,7 +253,7 @@ default H = 16  →  15,360 B / display  →  46,080 B for 3 displays (45 KiB)
 | **No-LVGL** flash | not yet measured | B1 milestone |
 | **LVGL 9** RAM (LVGL heap 64 KiB + static) | 66,068 B | **measured (A0)** |
 | **LVGL 9** flash, minimal + custom digits font | **120,400 B** | **measured (A0)** — fits 128 KiB, ~10.7 KiB headroom |
-| **Full target** (LVGL 9 + drivers + HAL, 3 bars) | **115,584 B** | **measured** — fits 128 KiB, **15.5 KiB headroom** |
+| **Full target** (LVGL 9 + drivers + HAL, 3 tachometers) | **126,736 B** | **measured** — fits 128 KiB, **4.3 KiB headroom** |
 | **LVGL 9** flash, minimal + Montserrat 28-compressed | 141,484 B | measured — overflows by 10,412 B |
 | **LVGL 9** flash, default template | 273,736 B | measured (A0), reference |
 
