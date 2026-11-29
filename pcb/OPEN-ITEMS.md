@@ -61,3 +61,7 @@ the build.
 - Front-side connectors are intentional; if a future enclosure gives more depth,
   the per-face height rule (front 5.0 / back 3.0 mm, `pcb/README.md`) is the
   constraint to revisit.
+- **E3 — Wake-on-CAN / ignition:** OBD-II pin 16 is permanent battery (always
+  12 V); the board has no wake-on-CAN (`SHDN` tied to GND, `S` = PB0). With
+  pin 16 wired the gauge is always powered. Decide between a sleep/wake design
+  and a separate ignition wire before Rev B.
