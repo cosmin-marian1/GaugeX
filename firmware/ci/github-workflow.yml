@@ -1,0 +1,44 @@
+name: firmware
+
+on:
+  push:
+    paths:
+      - "firmware/**"
+      - ".github/workflows/firmware.yml"
+  pull_request:
+    paths:
+      - "firmware/**"
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gcc g++ libsdl2-dev
+
+      - name: LVGL 9.6.0
+        run: git clone --depth 1 --branch v9.6.0 https://github.com/lvgl/lvgl.git /tmp/lvgl
+
+      - name: Core tests
+        run: |
+          cmake -S firmware -B build -G Ninja
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+
+      - name: UI test (headless LVGL)
+        run: |
+          cmake -S firmware -B build-ui -G Ninja \
+                -DLVGL_DIR=/tmp/lvgl -DLV_CONF_DIR=firmware/size-probe
+          cmake --build build-ui
+          ctest --test-dir build-ui --output-on-failure
+
+      - name: Simulator (headless)
+        run: |
+          cmake -S firmware -B build-sim -G Ninja -DBUILD_SIM=ON \
+                -DLVGL_DIR=/tmp/lvgl -DLV_CONF_DIR=firmware/host/sim
+          cmake --build build-sim
+          SDL_VIDEODRIVER=dummy ./build-sim/sim 100

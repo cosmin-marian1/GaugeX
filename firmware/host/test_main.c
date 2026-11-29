@@ -51,6 +51,12 @@ static void test_single_frame(void)
     CHECK(st.valid_rpm);
     CHECK(fabsf(st.rpm - 1726.0f) < 0.5f);
 
+    /* mode 01, PID 0x5C oil temp: A=0xA0 -> 120 C */
+    uint8_t oil[] = {0x03, 0x41, 0x5C, 0xA0};
+    CHECK(feed(&st, 0x7E8, oil, 4));
+    CHECK(st.valid_oil_temp);
+    CHECK(fabsf(st.oil_temp_c - 120.0f) < 0.01f);
+
     /* a non-mode-01 frame must be ignored */
     uint8_t other[] = {0x03, 0x62, 0x0D, 0x64};
     CHECK(!feed(&st, 0x7E8, other, 4));
@@ -93,6 +99,9 @@ static void test_gauges(void)
     uint8_t cool[] = {0x03, 0x41, 0x05, 0x78};    /* 120 - 40 = 80 C */
     (void)feed(&st, 0x7E8, cool, 4);
 
+    uint8_t oil[] = {0x03, 0x41, 0x5C, 0xA0};     /* 160 - 40 = 120 C */
+    (void)feed(&st, 0x7E8, oil, 4);
+
     gauge_t g[GAUGE_COUNT];
     gauges_update(g, &st);
 
@@ -101,6 +110,9 @@ static void test_gauges(void)
     CHECK(!g[GAUGE_RPM].present);                 /* never decoded */
     CHECK(g[GAUGE_COOLANT].present);
     CHECK(fabsf(g[GAUGE_COOLANT].value - 80.0f) < 0.01f);
+
+    CHECK(g[GAUGE_OIL_TEMP].present);
+    CHECK(fabsf(g[GAUGE_OIL_TEMP].value - 120.0f) < 0.01f);
 }
 
 static void test_frame_ring(void)
