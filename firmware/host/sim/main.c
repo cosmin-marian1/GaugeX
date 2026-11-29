@@ -37,8 +37,11 @@ static void feed_obd(uint8_t pid, uint8_t a, uint8_t b, bool two_bytes)
 static int quit_watch(void *userdata, SDL_Event *e)
 {
     (void)userdata;
-    if (e->type == SDL_QUIT) {
-        exit(0);   /* clean exit on window close (multi-display GL quirk) */
+    /* Exit before the LVGL SDL driver deletes a display that ui_update still
+     * holds pointers into (WINDOWEVENT_CLOSE -> lv_display_delete). */
+    if (e->type == SDL_QUIT ||
+        (e->type == SDL_WINDOWEVENT && e->window.event == SDL_WINDOWEVENT_CLOSE)) {
+        exit(0);
     }
     return 1;
 }
