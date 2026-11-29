@@ -4,6 +4,8 @@
  */
 #include <stdint.h>
 
+#include "stm32g4xx_ll_utils.h"
+
 #include "drivers/clock.h"
 #include "drivers/fdcan.h"
 #include "drivers/spi_dma.h"
@@ -19,11 +21,22 @@
 #include "lvgl_port.h"
 #endif
 
+extern uint32_t SystemCoreClock;
+
 static obd_state_t g_obd;
+
+/* 1 ms SysTick drives the LVGL tick; other modules can use LL_GetTick. */
+void SysTick_Handler(void)
+{
+#if defined(GAUGEX_WITH_LVGL)
+    lv_tick_inc(1);
+#endif
+}
 
 int main(void)
 {
     clock_init(CLOCK_HSI_BENCH);      /* TODO: CLOCK_HSE_CAR in the car */
+    LL_Init1msTick(SystemCoreClock);
 
     spi_dma_init();
     fdcan_init(FDCAN_LISTEN_ONLY);
@@ -57,11 +70,8 @@ int main(void)
         gauges_update(g, &g_obd);
         ui_update(ui, g);
         lv_timer_handler();
-        lv_tick_inc(5);
 #endif
 
-        /* Coarse ~5 ms; a SysTick-backed tick replaces this later. */
-        for (volatile uint32_t i = 0; i < 20000u; i++) {
-        }
+        __WFI();   /* wake on the 1 ms SysTick */
     }
 }

@@ -58,7 +58,7 @@ cmake -S firmware/target -B build-target \
 cmake --build build-target
 ```
 
-Add the LVGL 9 UI (fits 128 KiB, 2.8 KiB headroom):
+Add the LVGL 9 UI (fits 128 KiB, ~2.7 KiB headroom):
 
 ```bash
 cmake -S firmware/target -B build-target -DGAUGEX_WITH_LVGL=ON \
@@ -83,7 +83,8 @@ Notes:
 - [x] drivers: clock (LL), spi (LL, blocking), adc (LL), buttons (LL),
       fdcan (HAL), gc9a01 (plumbing)
 - [x] target cross-build (`firmware/target`, bring-up ELF)
-- [x] **LVGL 9 on target**: full ELF **128,312 B flash** (fits 128 KiB, 2.8 KiB
+- [x] **LVGL 9 on target**: full ELF **128,332 B flash** (fits 128 KiB, ~2.7 KiB
       headroom), bss 76,052 B (~21 KiB SRAM free)
+- [x] 1 ms SysTick (`LVGL` tick) and `firmware/target/flash.sh` (OpenOCD/SWD)
 - [ ] GC9A01 module datasheet (pinout / BL), theme/styling
 - [ ] MCU integration on hardware
