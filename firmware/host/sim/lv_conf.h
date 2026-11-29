@@ -1808,7 +1808,7 @@
  *  (LV_USE_OPENGLES with an OpenGL draw unit). Disable this and pick a backend
  *  explicitly in the "Rendering backend" choice.
  */
-#define LV_SDL_AUTO_BACKEND 1
+#define LV_SDL_AUTO_BACKEND 0
 
 /** Select how the SDL driver presents rendered frames.
  *  Possible values:
@@ -1830,7 +1830,7 @@
 #define LV_SDL_BUF_COUNT 1
 
 /** Ask SDL for a GPU-backed renderer instead of a software one. */
-#define LV_SDL_ACCELERATED 1
+#define LV_SDL_ACCELERATED 0
 
 /** Fullscreen */
 #define LV_SDL_FULLSCREEN 0
