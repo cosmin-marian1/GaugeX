@@ -3,11 +3,17 @@ name: firmware
 on:
   push:
     paths:
-      - "firmware/**"
+      - "firmware/**/*.c"
+      - "firmware/**/*.h"
+      - "firmware/**/*.py"
+      - "firmware/**/CMakeLists.txt"
       - ".github/workflows/firmware.yml"
   pull_request:
     paths:
-      - "firmware/**"
+      - "firmware/**/*.c"
+      - "firmware/**/*.h"
+      - "firmware/**/*.py"
+      - "firmware/**/CMakeLists.txt"
 
 jobs:
   host:

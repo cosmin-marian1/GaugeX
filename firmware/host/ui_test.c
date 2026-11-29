@@ -1,5 +1,6 @@
 /* Headless LVGL 9 UI test: black background + three bars (RPM/oil/water). */
 #include <stdio.h>
+#include <stdint.h>
 
 #include "lvgl.h"
 
@@ -31,9 +32,12 @@ static bool feed(obd_state_t *st, const uint8_t *d, uint8_t n)
 int main(void)
 {
     lv_init();
-    lv_display_create(240, 240);
-    lv_display_create(240, 240);
-    lv_display_create(240, 240);
+    lv_display_t *d0 = lv_display_create(240, 240);
+    lv_display_t *d1 = lv_display_create(240, 240);
+    lv_display_t *d2 = lv_display_create(240, 240);
+    lv_display_set_user_data(d0, (void *)(uintptr_t)0);
+    lv_display_set_user_data(d1, (void *)(uintptr_t)1);
+    lv_display_set_user_data(d2, (void *)(uintptr_t)2);
 
     obd_state_t st;
     can_decode_init(&st);
