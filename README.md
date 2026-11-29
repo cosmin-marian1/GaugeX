@@ -22,8 +22,7 @@ Everything still open — including the items that block fabrication — is in
 
 ![Firmware UI in the 3D enclosure (real 3D turntable)](docs/media/firmware_in_enclosure_turntable.gif)
 
-More in [`docs/media/`](docs/media/README.md) (screens-only GIF, static hero,
-pseudo-3D yaw).
+More in [`docs/media/`](docs/media/README.md).
 
 ## What is tested
 
