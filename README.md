@@ -23,6 +23,7 @@ Everything still open — including the items that block fabrication — is in
 | `3d-model/` | parametric OpenSCAD source, checkers, STLs, renders |
 | `pcb/` | KiCad project (`pcb/GaugeX/`), design/BOM/status docs, simulation |
 | `docs/datasheets/` | datasheet PDFs + index with verified page citations |
+| `docs/media/` | firmware UI GIFs + 3D enclosure composites |
 | `docs/archive/` | superseded documents, kept for traceability only |
 | `firmware/` | STM32 firmware (placeholder) |
 
