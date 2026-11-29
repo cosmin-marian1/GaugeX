@@ -99,11 +99,14 @@ ui_t *ui_create(void)
     struct ui *u = &s_ui;
 
     lv_display_t *disp = lv_display_get_next(NULL);
-    for (int i = 0; i < UI_GAUGES && disp != NULL; i++) {
-        lv_obj_t *scr = lv_display_get_screen_active(disp);
-        lv_obj_set_style_bg_color(scr, lv_color_make(0, 0, 0), 0);
-        lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
-        make_tach(&u->t[i], scr, &k_cfg[i]);
+    while (disp != NULL) {
+        uintptr_t idx = (uintptr_t)lv_display_get_user_data(disp);
+        if (idx < UI_GAUGES) {
+            lv_obj_t *scr = lv_display_get_screen_active(disp);
+            lv_obj_set_style_bg_color(scr, lv_color_make(0, 0, 0), 0);
+            lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+            make_tach(&u->t[idx], scr, &k_cfg[idx]);
+        }
         disp = lv_display_get_next(disp);
     }
     return u;

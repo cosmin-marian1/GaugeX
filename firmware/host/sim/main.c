@@ -64,6 +64,9 @@ int main(int argc, char **argv)
     lv_sdl_mouse_create();
     lv_sdl_keyboard_create();
     SDL_AddEventWatch(quit_watch, NULL);
+    lv_display_set_user_data(d1, (void *)(uintptr_t)0);
+    lv_display_set_user_data(d2, (void *)(uintptr_t)1);
+    lv_display_set_user_data(d3, (void *)(uintptr_t)2);
 
     can_decode_init(&g_state);
     ui_t *ui = ui_create();
