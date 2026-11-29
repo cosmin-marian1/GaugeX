@@ -17,11 +17,13 @@ One firmware image for every car preset; the hardware is the same, only the shel
 changes (`firmware/README.md`). Three round GC9A01 panels show gauges; input is
 CAN from the vehicle plus two buttons and a 12 V sense line.
 
-**CAN posture (updated):** the hardware *and* firmware are **TX-capable**; the
-*default runtime mode* is **listen-only** (transceiver `S` pin driven high from
-firmware → FDCAN bus monitoring). Transmit is deliberately left open (e.g. OBD
-requests on D-CAN). This refines the earlier "listen-only, never transmit"
-wording — see Appendix B for the repo-wide wording audit and proposed edits.
+**CAN posture:** the hardware *and* firmware are **TX-capable**, and transmit
+is **required** for OBD-II polling (mode 01 read requests). **Listen-only is the
+power-up and detection state** (transceiver `S` pin driven high from firmware →
+FDCAN bus monitoring); the firmware stays passive until the protocol is detected
+(§4.1), then issues rate-limited requests. This refines the earlier
+"listen-only, never transmit" wording — see Appendix B for the repo-wide wording
+audit and proposed edits.
 
 ---
 
@@ -98,6 +100,31 @@ USART1 = AF7, SWD = AF0, TIM2_CH1 = AF1. No register values are invented here.
   buffered and sent by DMA so the CPU overlaps SPI transfer with the next strip.
 - A full 240×240 RGB565 frame is 921,600 bits = 112.5 KiB and does **not** fit in
   SRAM as a whole framebuffer; strip rendering is mandatory.
+
+### 4.1 CAN profile, detection, and PID discovery
+
+Per-car behaviour is **data, not code**. A *can_profile* (a data file) holds:
+
+- bitrate — 500 k / 250 k (OBD-II baseline);
+- ID format — 11-bit / 29-bit;
+- request list — mode 01 PIDs, request ID `0x7DF`;
+- response ID range — `0x7E8`–`0x7EF`;
+- signal table — PID → {name, formula, unit, range} → gauge mapping.
+
+**Detection sequence** (runs at power-up, listen-only / `S` high):
+
+1. **Passive first**: monitor the bus on each candidate bitrate × ID-format
+   combo (500 k/11-bit, 500 k/29-bit, 250 k/11-bit, 250 k/29-bit) and score
+   which combo yields valid frames (valid CRC, plausible IDs).
+2. Only **after** a combo is detected does the firmware drop `S` low and issue
+   **rate-limited** mode 01 requests.
+
+**Supported-PID discovery**: read mode 01 PIDs `0x00`, `0x20`, `0x40`, `0x60`,
+`0x80`, `0xA0`, `0xC0` (the supported-PID bitmaps). The UI shows only the gauges
+whose PIDs the car exposes; absent PIDs hide their gauge.
+
+**Hard rule (see `AGENTS.md`):** the firmware issues **only mode 01 read
+requests**; it never sends write/clear/security modes.
 
 ---
 
@@ -304,7 +331,8 @@ separate `arm-none-eabi-gdb` is required.
 FDCAN bench note: a lone listen-only node cannot ACK the bus, so the driver is
 validated with **FDCAN loopback modes first** (`[VERIFY]` RM0440 FDCAN test /
 loopback register), then a **2-node setup** for the real bus. TX capability is
-kept in the driver from the start (listen-only is the default config only).
+kept in the driver from the start; listen-only is the power-up/detection state,
+and transmit follows detection.
 
 ---
 
@@ -322,37 +350,39 @@ PDF loaded at once. Until then, register-level citations are `[VERIFY]`.
    `docs/datasheets/`) and decide the practical bench SPI clock (40 vs 75 MHz).
 2. **LVGL on MCU** — decide after the A0 size measurement whether LVGL fits; the
    fallback is a minimal hand-rolled renderer.
-3. **Transmit decision** — which requests (if any) the gauge sends on D-CAN
-   (OBD). Open until the car/protocol is chosen.
-4. **Which CAN bus** — D-CAN (body) vs B-CAN; affects IDs and bitrate (250/500 k).
-5. **Strip height `H`** — default 16; tune once real panels are in hand.
-6. **HSE in car vs HSI bench** — confirm the bring-up stays on HSI until A1 is
+3. **OBD-II baseline** — OBD-II ISO 15765-4 as the baseline (J1962 pins 6/14,
+   500/250 kbit/s, 11/29-bit IDs, request `0x7DF`, responses `0x7E8`–`0x7EF`)
+   `[VERIFY]`; optional per-car profiles as data files.
+4. **Strip height `H`** — default 16; tune once real panels are in hand.
+5. **HSE in car vs HSI bench** — confirm the bring-up stays on HSI until A1 is
    closed.
 
 ---
 
 ## Appendix B — CAN posture wording audit
 
-The design is now "TX-capable, default listen-only". Every repo hit for
-`never transmit` / `listen-only` and a proposed replacement line (none edited
-yet — awaiting approval):
+The design is now "TX-capable; transmit required for OBD-II polling, listen-only
+as the power-up/detection state". Every repo hit for `never transmit` /
+`listen-only` (and car-specific wording) with a proposed replacement line (none
+edited yet — awaiting approval):
 
 | File:line | Current text (excerpt) | Proposed replacement |
 |---|---|---|
-| `pcb/STATE.md:14` | `CAN listen-only, never transmit.` | `CAN hardware/firmware TX-capable, default mode listen-only (S pin high, FDCAN bus monitoring); transmit decision open (OBD requests on D-CAN).` |
-| `pcb/DESIGN.md:15` | `CAN: listen-only by default.` | `CAN: TX-capable, listen-only by default (S pin high); transmit decision open.` |
-| `pcb/DESIGN.md:193` | `high = listen-only` | `high = silent (listen-only default)` |
-| `pcb/DESIGN.md:265–269` | `continuous listen-only reception … what listen-only needs … silent/listen-only` | factual (transceiver capability) — no change, or append "(default only)" to line 269. |
-| `README.md:5` | `with a listen-only CAN interface.` | `with a CAN interface (TX-capable, listen-only by default).` |
-| `README.md:72` | `CAN is listen-only by default (\`S\` pin on the transceiver).` | `CAN is TX-capable with listen-only default (S pin high = bus monitoring); transmit decision open.` |
-| `docs/archive/SCHEMATIC.md:47` | `S tied to PB0 (silent/listen-only)` | archived — leave, or `(silent/listen-only, firmware-driven default)`. |
-| `docs/archive/GaugeX_PCB_spec.md:13` | `listen-only by default, never disturbs the bus.` | `TX-capable, listen-only by default; transmit decision open.` |
+| `pcb/STATE.md:14` | `CAN listen-only, never transmit.` | `CAN hardware/firmware TX-capable. Transmit is REQUIRED for OBD-II polling; listen-only is the power-up and detection state (S pin high, FDCAN bus monitoring).` |
+| `pcb/DESIGN.md:15` | `CAN: listen-only by default.` | `CAN: TX-capable; transmit required for OBD-II polling, listen-only as the power-up/detection state (S pin high).` |
+| `pcb/DESIGN.md:193` | `high = listen-only` | `high = silent (listen-only power-up/detection state)` |
+| `pcb/DESIGN.md:265–269` | `continuous listen-only reception … what listen-only needs … silent/listen-only` | factual (transceiver capability) — no change, or note "(power-up/detection state)" on line 269. |
+| `README.md:5` | `with a listen-only CAN interface.` | `with a CAN interface (TX-capable for OBD-II polling, listen-only at power-up).` |
+| `README.md:72` | `CAN is listen-only by default (\`S\` pin on the transceiver).` | `CAN is TX-capable for OBD-II polling; listen-only is the power-up state (S pin high = bus monitoring).` |
+| `docs/archive/SCHEMATIC.md:47` | `S tied to PB0 (silent/listen-only)` | archived — leave, or `(silent/listen-only power-up state, firmware-driven)`. |
+| `docs/archive/GaugeX_PCB_spec.md:13` | `listen-only by default, never disturbs the bus.` | `TX-capable for OBD-II polling, listen-only at power-up.` |
 | `docs/archive/GaugeX_PCB_spec.md:35` | `S pin for silent/listen-only` | factual — no change. |
-| `docs/archive/GaugeX_PCB_spec.md:71` | `drive high for listen-only (TCAN330G S pin)` | `drive high for listen-only default (TCAN330G S pin, firmware-driven)`. |
+| `docs/archive/GaugeX_PCB_spec.md:71` | `drive high for listen-only (TCAN330G S pin)` | `drive high for listen-only power-up state (TCAN330G S pin, firmware-driven)`. |
+| `docs/archive/GaugeX_PCB_spec.md:109` | `OBD D-CAN on a BMW E90 … PT-CAN/K-CAN changes the connector` | archived (historical note) — replace the car model with generic: `OBD is behind a gateway on some cars (request/response PIDs only, no full broadcast); the tap point depends on the car's CAN topology.` |
 | `pcb/review/pins_names.md:65` | `GPIO (CAN silent, high = listen-only)` | factual (pin-function audit) — no change. |
 | `pcb/review/pins_names.md:156` | `silent/listen-only, high = silent` | factual — no change. |
 | `docs/datasheets/INDEX.md:58–59` | `use TCAN330G for listen-only; TCAN334 not suitable for continuous listen-only` | factual (part-selection) — no change. |
-| `pcb/GaugeX/GaugeX.kicad_sch:12` | `CAN listen-only` (sheet comment) | `CAN TX-capable, listen-only default` — **requires approval (AGENTS rule 3)**, and `.net` is regenerated from the schematic. |
+| `pcb/GaugeX/GaugeX.kicad_sch:12` | `CAN listen-only` (sheet comment) | `CAN TX-capable, listen-only power-up` — **requires approval (AGENTS rule 3)**, and `.net` is regenerated from the schematic. |
 | `pcb/GaugeX/GaugeX.net:19` | `CAN listen-only` (value string) | generated from the schematic — do not hand-edit. |
 
 No file above was modified. Awaiting wording approval before editing any of them.
