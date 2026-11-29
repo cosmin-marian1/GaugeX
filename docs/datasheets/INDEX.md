@@ -9,6 +9,7 @@ numbers printed on each page (the document page, not the viewer page).
 |---|---|---:|---|
 | `DS_stm32g474cb.pdf` | ST **DS12288 Rev 6** — STM32G474xB/xC/xE datasheet | 236 | pinout, AF table, current, BOR, package |
 | `GC9A01A.pdf` | GalaxyCore **GC9A01A** — 240×240 round TFT driver IC | 192 | command set, power-on sequence, CASET/RASET/RAMWR |
+| `rm0440.pdf` | ST **RM0440 Rev 9** — STM32G4 series reference manual | ~2000 | RCC/FLASH latency, DMAMUX, FDCAN, SPI, DMA |
 | `lm5164-q1.pdf` | TI **SNVSB51C** — LM5164-Q1 100 V / 1 A buck | 41 | VIN range, on-time, UVLO, layout |
 | `tcan334.pdf` | TI **TCAN33x Rev F** — TCAN330/332/334/337 | 47 | pin functions, silent vs standby, loop |
 | `tps54360b-q1.pdf` | TI **TPS54360B-Q1** — 60 V / 3.5 A buck | 50 | alternate buck, 4.5 V min VIN |
@@ -80,6 +81,13 @@ continuous listen-only.
 
 The panel-dependent values (MADCTL 0x36 and inversion 0x21) stay `[VERIFY]` in
 `firmware/src/drivers/gc9a01.c` until a module is in hand.
+
+### RM0440 Rev 9 — reference manual
+
+| Topic | Section | Page | Result |
+|---|---|---|---|
+| Flash wait states | Table 9 | 98 | 0 WS ≤ 34, 1 WS ≤ 68, 2 WS ≤ 102, 3 WS ≤ 136, **4 WS ≤ 170 MHz** (VCORE Range 1 boost); reset 16 MHz = 1 WS |
+| DMAMUX request ids | DMAMUX1 request table | — | SPI1_TX=11, SPI2_TX=13, SPI3_TX=15 |
 
 ## Missing documents
 

@@ -12,10 +12,11 @@ static clock_src_t g_src = CLOCK_HSI_BENCH;
 
 extern uint32_t SystemCoreClock;
 
-/* Bench: HSI 16 MHz, no PLL, 0 wait states. */
+/* Bench: HSI 16 MHz, no PLL. 1 wait state = the reset default and safe in every
+ * voltage range (RM0440 Table 9, p.98). */
 static void clock_hsi_16(void)
 {
-    LL_FLASH_SetLatency(LL_FLASH_LATENCY_0);
+    LL_FLASH_SetLatency(LL_FLASH_LATENCY_1);
     LL_RCC_HSI_Enable();
     while (LL_RCC_HSI_IsReady() != 1) {
     }
@@ -29,12 +30,12 @@ static void clock_hsi_16(void)
 }
 
 /* Car: 8 MHz HSE -> PLLM=2 (4 MHz), PLLN=85 (340 MHz VCO), PLLR=2 (170 MHz).
- * Range 1 boost + 4 flash wait states. DS12288 §3.3.3 points to the RM0440
- * wait-state table; RM0440 is not vendored, so the latency stays [VERIFY]. */
+ * Range 1 boost + 4 flash wait states: RM0440 Table 9 (p.98) gives 4 WS for
+ * HCLK <= 170 MHz in VCORE Range 1 boost mode. */
 static void clock_hse_170(void)
 {
-    LL_FLASH_SetLatency(LL_FLASH_LATENCY_4);        /* [VERIFY] 170 MHz */
-    LL_PWR_EnableRange1BoostMode();                 /* [VERIFY] Range 1 boost */
+    LL_PWR_EnableRange1BoostMode();
+    LL_FLASH_SetLatency(LL_FLASH_LATENCY_4);
 
     LL_RCC_HSE_Enable();
     while (LL_RCC_HSE_IsReady() != 1) {
