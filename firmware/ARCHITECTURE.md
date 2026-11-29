@@ -109,14 +109,17 @@ Per-car behaviour is **data, not code**. A *can_profile* (a data file) holds:
 - ID format — 11-bit / 29-bit;
 - request list — mode 01 PIDs, request ID `0x7DF`;
 - response ID range — `0x7E8`–`0x7EF`;
-- signal table — PID → {name, formula, unit, range} → gauge mapping.
+- signal table — `can_signals.csv` (PID → {name, formula, unit, range}) → gauge
+  mapping.
 
 **Detection sequence** (runs at power-up, listen-only / `S` high):
 
 1. **Passive first**: monitor the bus on each candidate bitrate × ID-format
    combo (500 k/11-bit, 500 k/29-bit, 250 k/11-bit, 250 k/29-bit) and score
    which combo yields valid frames (valid CRC, plausible IDs).
-2. Only **after** a combo is detected does the firmware drop `S` low and issue
+2. **Timeout**: if no combo is confirmed within `T_detect` (default 5 s,
+   `[VERIFY]`), stop probing, show a "no bus" state, and re-probe periodically.
+3. Only **after** a combo is detected does the firmware drop `S` low and issue
    **rate-limited** mode 01 requests.
 
 **Supported-PID discovery**: read mode 01 PIDs `0x00`, `0x20`, `0x40`, `0x60`,
@@ -194,6 +197,10 @@ the AF column is checked by hand against `pins_names.md` §2 (already audited).
   DS12288 Rev 6, functional overview, printed p. 29).
 - SPI kernel clock = fPCLK (APB2 for SPI1, APB1 for SPI2/3), divided by the SPI
   prescaler to ≤ the limit in §8.
+- **Boost mode / wait states**: at 170 MHz the core must run in **Range 1 boost
+  mode** with the matching Flash **wait states** and the ART accelerator
+  (cache + prefetch) enabled; the exact `FLASH_ACR` latency is `[VERIFY]` in
+  RM0440 (FLASH). DS12288 Rev 6, "Range 1 boost mode" (printed p. 23–24).
 
 ---
 
@@ -201,22 +208,24 @@ the AF column is checked by hand against `pins_names.md` §2 (already audited).
 
 Full frame per panel = 240 × 240 px × 16 bpp = **921,600 bits**.
 
-SPI ceiling = min(G474 SPI max, GC9A01 max write SCL):
+SPI ceiling and the two operating points (APB 170 MHz ÷ prescaler):
 
-| Limit | Value | Source / verdict |
+| Limit / point | Value | Source / verdict |
 |---|---|---:|
-| G474 SPI master max | **75 MHz** | DS12288 Rev 6, Table 89 (SPI characteristics), printed p. 199; 2.7 V < VDD < 3.6 V, V1 |
-| GC9A01 max write SCL | 100 MHz (SCL min 10 ns) | GC9A01A datasheet; **`[VERIFY]`** — add `GC9A01A.pdf` to `docs/datasheets/` |
-| Practical (connector/wires) | 40 MHz | `[VERIFY]` — measure on the bench |
+| G474 SPI master ceiling | 75 Mbit/s | DS12288 Rev 6, Table 89 (SPI characteristics), printed p. 199; 2.7 V < VDD < 3.6 V, V1 |
+| GC9A01 max write SCL | 100 Mbit/s (SCL min 10 ns) | GC9A01A datasheet; **`[VERIFY]`** — add `GC9A01A.pdf` to `docs/datasheets/` |
+| Operating point A | 42.5 MHz | 170 MHz APB ÷ 4 (SPI prescaler, `[VERIFY]` RM0440) |
+| Operating point B | 21.25 MHz | 170 MHz APB ÷ 8 (SPI prescaler, `[VERIFY]` RM0440) |
 
-| Update | Time @ 75 MHz | fps @ 75 MHz | Time @ 40 MHz | fps @ 40 MHz |
+| Update | Time @ 42.5 MHz | fps @ 42.5 MHz | Time @ 21.25 MHz | fps @ 21.25 MHz |
 |---|---|---|---:|---|
-| Full redraw, one panel (921,600 b) | 12.29 ms | 81.4 | 23.04 ms | 43.4 |
-| Full redraw, three panels (sequential) | 36.86 ms | 27.1 | 69.12 ms | 14.5 |
-| One strip, H = 16 (240×16×16 = 61,440 b) | 0.82 ms | — | 1.54 ms | — |
+| Full redraw, one panel (921,600 b) | 21.68 ms | 46.1 | 43.37 ms | 23.1 |
+| Full redraw, three panels (sequential) | 65.05 ms | 15.4 | 130.11 ms | 7.7 |
+| One strip, H = 16 (240×16×16 = 61,440 b) | 1.446 ms | — | 2.891 ms | — |
 
-Strip height `H` is a build parameter (default **H = 16**). Gauge updates touch a
-few strips per frame, so steady-state cost is a fraction of the full redraw.
+Both operating points are below the datasheet ceiling. Strip height `H` is a
+build parameter (default **H = 16**); gauge updates touch a few strips per frame,
+so steady-state cost is a fraction of the full redraw.
 
 ---
 
@@ -242,11 +251,11 @@ default H = 16  →  15,360 B / display  →  46,080 B for 3 displays (45 KiB)
 | Strip buffers, 3 displays, H=16 | 45 KiB | formula above |
 | **No-LVGL** RAM (buffers + app + drivers) | 45 KiB + ~15–25 KiB | `[VERIFY]` (measure per milestone) |
 | **No-LVGL** flash | measured in A0 | back-filled from `arm-none-eabi-size` |
-| **LVGL** RAM (draw buf + pool + state) | ~50–70 KiB | `[VERIFY]` |
-| **LVGL** flash (widgets + fonts) | measured in A0 | back-filled from `arm-none-eabi-size` |
+| **LVGL 9** RAM (draw buf + pool + state) | ~50–70 KiB | `[VERIFY]` |
+| **LVGL 9** flash (widgets + fonts) | measured in A0 | back-filled from `arm-none-eabi-size` |
 
-**LVGL and strip buffers do not stack:** with LVGL the LVGL *draw buffer is the
-DMA source*, so the strip buffers above are replaced, not added. The flash
+**LVGL 9 and strip buffers do not stack:** with LVGL 9 the LVGL *draw buffer is
+the DMA source*, so the strip buffers above are replaced, not added. The flash
 estimates are replaced by the A0 measurement (`arm-none-eabi-size`) once it runs.
 
 ---
@@ -269,22 +278,22 @@ canplayer -I candump.log    # replay the log into vcan0
 
 Test harness feeds replayed frames into a ring-buffer mock → `can_decode` →
 asserts `gauges` outputs. Negative tests: CRC/bit errors, out-of-order, bus-off,
-and "never ACK/TX while in listen-only default".
+and "never ACK/TX while in the power-up/detection state".
 
 ---
 
-## 11. LVGL PC simulator on Fedora (SDL2)
+## 11. LVGL 9 PC simulator on Fedora (SDL2)
 
 ```bash
 sudo dnf install SDL2-devel cmake ninja-build gcc g++ pkg-config
 # F45 fallback if SDL2-devel is absent: sudo dnf install sdl2-compat-devel SDL3-devel   [VERIFY]
-git clone --recursive https://github.com/lvgl/lvgl.git          # [VERIFY] version
-# LVGL SDL driver: lv_drivers/sdl, or lv_port_pc_eclipse        # [VERIFY] repo
+git clone --recursive https://github.com/lvgl/lvgl.git   # LVGL 9.x; [VERIFY] exact tag
+# LVGL 9 SDL driver: lv_drivers/sdl, or lv_port_pc_eclipse    # [VERIFY] repo
 cmake -B build -G Ninja && ninja -C build
 ```
 
 The PC simulator runs `ui` with replayed CAN logs to develop gauges before the
-board exists (track A). MCU-side LVGL is deferred until the A0 size measurement
+board exists (track A). MCU-side LVGL 9 is deferred until the A0 size measurement
 (see §12).
 
 ---
@@ -347,7 +356,7 @@ PDF loaded at once. Until then, register-level citations are `[VERIFY]`.
 ## 14. Open questions
 
 1. **GC9A01 max write SCL** — confirm against `GC9A01A.pdf` (add it to
-   `docs/datasheets/`) and decide the practical bench SPI clock (40 vs 75 MHz).
+   `docs/datasheets/`) and confirm the two operating points (42.5 / 21.25 MHz).
 2. **LVGL on MCU** — decide after the A0 size measurement whether LVGL fits; the
    fallback is a minimal hand-rolled renderer.
 3. **OBD-II baseline** — OBD-II ISO 15765-4 as the baseline (J1962 pins 6/14,
@@ -372,13 +381,13 @@ edited yet — awaiting approval):
 | `pcb/DESIGN.md:15` | `CAN: listen-only by default.` | `CAN: TX-capable; transmit required for OBD-II polling, listen-only as the power-up/detection state (S pin high).` |
 | `pcb/DESIGN.md:193` | `high = listen-only` | `high = silent (listen-only power-up/detection state)` |
 | `pcb/DESIGN.md:265–269` | `continuous listen-only reception … what listen-only needs … silent/listen-only` | factual (transceiver capability) — no change, or note "(power-up/detection state)" on line 269. |
-| `README.md:5` | `with a listen-only CAN interface.` | `with a CAN interface (TX-capable for OBD-II polling, listen-only at power-up).` |
-| `README.md:72` | `CAN is listen-only by default (\`S\` pin on the transceiver).` | `CAN is TX-capable for OBD-II polling; listen-only is the power-up state (S pin high = bus monitoring).` |
+| `README.md:5` | `with a listen-only CAN interface.` | **applied** — `with a CAN interface: TX-capable, listen-only at power-up for bus detection.` |
+| `README.md:72` | `CAN is listen-only by default (\`S\` pin on the transceiver).` | **applied** — `CAN is TX-capable for OBD-II polling; listen-only at power-up (S pin high = bus monitoring).` |
 | `docs/archive/SCHEMATIC.md:47` | `S tied to PB0 (silent/listen-only)` | archived — leave, or `(silent/listen-only power-up state, firmware-driven)`. |
 | `docs/archive/GaugeX_PCB_spec.md:13` | `listen-only by default, never disturbs the bus.` | `TX-capable for OBD-II polling, listen-only at power-up.` |
 | `docs/archive/GaugeX_PCB_spec.md:35` | `S pin for silent/listen-only` | factual — no change. |
 | `docs/archive/GaugeX_PCB_spec.md:71` | `drive high for listen-only (TCAN330G S pin)` | `drive high for listen-only power-up state (TCAN330G S pin, firmware-driven)`. |
-| `docs/archive/GaugeX_PCB_spec.md:109` | `OBD D-CAN on a BMW E90 … PT-CAN/K-CAN changes the connector` | archived (historical note) — replace the car model with generic: `OBD is behind a gateway on some cars (request/response PIDs only, no full broadcast); the tap point depends on the car's CAN topology.` |
+| `docs/archive/GaugeX_PCB_spec.md:109` | car-specific OBD / gateway note (historical) | archived — leave as history; the design is universal. |
 | `pcb/review/pins_names.md:65` | `GPIO (CAN silent, high = listen-only)` | factual (pin-function audit) — no change. |
 | `pcb/review/pins_names.md:156` | `silent/listen-only, high = silent` | factual — no change. |
 | `docs/datasheets/INDEX.md:58–59` | `use TCAN330G for listen-only; TCAN334 not suitable for continuous listen-only` | factual (part-selection) — no change. |
