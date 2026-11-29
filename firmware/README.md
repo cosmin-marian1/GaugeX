@@ -45,14 +45,36 @@ handles ISO-TP single-frame and multi-frame reassembly, decodes a core PID set
 (RPM, speed, coolant, intake, throttle, fuel level, battery, baro, engine load)
 and the supported-PID bitmaps.
 
+## Target build (STM32G474CB)
+
+CMSIS/LL/HAL are STM32CubeG4 submodules (not vendored):
+
+```bash
+cmake -S firmware/target -B build-target \
+      -DARM_GCC_DIR=/path/to/arm-none-eabi/bin \
+      -DCMSIS_CORE=/path/to/STM32CubeG4/Drivers/CMSIS/Include \
+      -DCMSIS_DEVICE=/path/to/cmsis_device_g4 \
+      -DHAL_DIR=/path/to/stm32g4xx_hal_driver
+cmake --build build-target
+```
+
+Notes:
+- `clock`/`spi`/`adc`/`buttons` use LL. **G4 has no FDCAN LL**, so `fdcan`
+  uses the HAL (`stm32g4xx_hal_fdcan.c`).
+- `spi_dma_send` is blocking for now; the DMA2/DMAMUX handoff is a TODO
+  (RM0440 request mapping `[VERIFY]`).
+- GC9A01 init sequence is a TODO until `GC9A01A.pdf` is in `docs/datasheets/`.
+
 ## Status
 
 - [x] `board_pins.h` (transcribed from `pcb/DESIGN.md` §5)
 - [x] parity check `board_pins.h` vs KiCad netlist
 - [x] `can_decode` + `gauges` + host tests
-- [x] drivers skeleton (clock, fdcan, spi_dma, gc9a01, adc, buttons),
-      `frame_ring`, `debounce`
+- [x] `frame_ring`, `debounce`
 - [x] `ui` (LVGL 9) + headless UI test
-- [ ] SDL2 simulator (needs `SDL2-devel`)
-- [ ] drivers LL implementation (needs board + CubeG4)
-- [ ] MCU integration
+- [x] SDL2 simulator
+- [x] drivers: clock (LL), spi (LL, blocking), adc (LL), buttons (LL),
+      fdcan (HAL), gc9a01 (plumbing)
+- [x] target cross-build (`firmware/target`, bring-up ELF)
+- [ ] spi DMA handoff, GC9A01 init sequence, LVGL on target
+- [ ] MCU integration on hardware
