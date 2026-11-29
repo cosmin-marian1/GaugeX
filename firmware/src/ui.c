@@ -9,8 +9,6 @@ LV_FONT_DECLARE(custom_font_28);
 #endif
 
 #define UI_GAUGES   3
-#define NUM_LABELS  5
-#define LABEL_RADIUS 52
 
 typedef struct {
     gauge_id_t id;
@@ -80,25 +78,6 @@ static void make_tach(struct tach *t, lv_obj_t *scr, const gauge_cfg_t *cfg)
     lv_obj_set_style_bg_opa(t->arc, 0, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(t->arc, 0, LV_PART_KNOB);
     lv_obj_set_style_pad_all(t->arc, 0, LV_PART_KNOB);
-
-    /* Fixed numbers, inside the ring. */
-    for (int k = 0; k < NUM_LABELS; k++) {
-        float frac = (float)k / (float)(NUM_LABELS - 1);
-        float val = cfg->min + frac * (cfg->max - cfg->min);
-        int angle = (135 + (int)(270.0f * frac)) % 360;
-        int32_t c = lv_trigo_cos(angle);
-        int32_t s = lv_trigo_sin(angle);
-        int dx = (int)((LABEL_RADIUS * c) >> LV_TRIGO_SHIFT);
-        int dy = (int)((LABEL_RADIUS * s) >> LV_TRIGO_SHIFT);
-
-        lv_obj_t *lbl = lv_label_create(scr);
-        char b[8];
-        lv_snprintf(b, sizeof(b), "%d", (int)(val + 0.5f));
-        lv_label_set_text(lbl, b);
-        lv_obj_set_style_text_color(lbl, lv_color_make(150, 150, 150), 0);
-        lv_obj_set_style_text_font(lbl, &lv_font_montserrat_14, 0);
-        lv_obj_align(lbl, LV_ALIGN_CENTER, dx, dy);
-    }
 
     /* Center value + unit. */
     t->value = lv_label_create(scr);
