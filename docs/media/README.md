@@ -9,6 +9,7 @@ board.
 | `ui_gauges.gif` | the 3 tachometers (RPM / oil / water), RPM sweep |
 | `firmware_in_enclosure.png` | hero frame inside the 3D enclosure front render |
 | `firmware_in_enclosure.gif` | animated composite, same views |
+| `firmware_in_enclosure_rotate.gif` | the enclosure with a slight yaw (pseudo-3D) |
 
 ## Regenerate
 
