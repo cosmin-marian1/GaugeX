@@ -73,6 +73,20 @@ target_include_directories(gaugex.elf PRIVATE
     ${CMSIS_DEVICE}/Include
     ${HAL_DIR}/Inc)
 
+# Optional: build LVGL + UI into the target.
+#   -DGAUGEX_WITH_LVGL=ON -DLVGL_DIR=/path/to/lvgl
+if(GAUGEX_WITH_LVGL AND LVGL_DIR)
+    file(GLOB_RECURSE LVGL_SRC ${LVGL_DIR}/src/*.c)
+    target_sources(gaugex.elf PRIVATE
+        ${LVGL_SRC}
+        ${FW}/src/ui.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/lvgl_port.c
+        ${FW}/size-probe/custom_font_28.c)
+    target_include_directories(gaugex.elf PRIVATE ${LVGL_DIR} ${FW}/size-probe)
+    target_compile_definitions(gaugex.elf PRIVATE
+        GAUGEX_WITH_LVGL LV_CONF_INCLUDE_SIMPLE "UI_FONT_BIG=&custom_font_28")
+endif()
+
 add_custom_command(TARGET gaugex.elf POST_BUILD
   COMMAND ${ARM_GCC_DIR}/arm-none-eabi-size ${CMAKE_BINARY_DIR}/gaugex.elf
   COMMENT "arm-none-eabi-size")

@@ -2,6 +2,8 @@
 
 #include "lvgl.h"
 
+LV_FONT_DECLARE(custom_font_28);
+
 /* Big-number font: override with -DUI_FONT_BIG=&my_font on the target. */
 #ifndef UI_FONT_BIG
 #define UI_FONT_BIG (&lv_font_montserrat_14)

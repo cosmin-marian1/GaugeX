@@ -124,8 +124,7 @@ void gc9a01_reset(void)
 void gc9a01_init(panel_t p)
 {
 #if defined(GAUGEX_TARGET)
-    gc9a01_reset();
-
+    /* Reset is shared by all three panels; the caller does gc9a01_reset() once. */
     write_cmd(p, 0x01u);            /* SWRESET */
     delay_ms(120);
     write_cmd(p, 0x11u);            /* SLPOUT */

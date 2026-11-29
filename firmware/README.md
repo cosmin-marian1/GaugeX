@@ -58,6 +58,13 @@ cmake -S firmware/target -B build-target \
 cmake --build build-target
 ```
 
+Add the LVGL 9 UI (fits 128 KiB, 2.8 KiB headroom):
+
+```bash
+cmake -S firmware/target -B build-target -DGAUGEX_WITH_LVGL=ON \
+      -DLVGL_DIR=/path/to/lvgl  # + the four paths above
+```
+
 Notes:
 - `clock`/`spi`/`adc`/`buttons` use LL. **G4 has no FDCAN LL**, so `fdcan`
   uses the HAL (`stm32g4xx_hal_fdcan.c`).
@@ -76,5 +83,7 @@ Notes:
 - [x] drivers: clock (LL), spi (LL, blocking), adc (LL), buttons (LL),
       fdcan (HAL), gc9a01 (plumbing)
 - [x] target cross-build (`firmware/target`, bring-up ELF)
-- [ ] spi DMA handoff, GC9A01 init sequence, LVGL on target
+- [x] **LVGL 9 on target**: full ELF **128,312 B flash** (fits 128 KiB, 2.8 KiB
+      headroom), bss 76,052 B (~21 KiB SRAM free)
+- [ ] GC9A01 module datasheet (pinout / BL), theme/styling
 - [ ] MCU integration on hardware
