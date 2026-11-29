@@ -11,6 +11,8 @@
 #include <SDL2/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
 #include "lvgl.h"
 #include "can_decode.h"
@@ -41,14 +43,15 @@ static int quit_watch(void *userdata, SDL_Event *e)
      * holds pointers into (WINDOWEVENT_CLOSE -> lv_display_delete). */
     if (e->type == SDL_QUIT ||
         (e->type == SDL_WINDOWEVENT && e->window.event == SDL_WINDOWEVENT_CLOSE)) {
-        exit(0);
+        _exit(0);   /* immediate exit: skip cleanup that crashes mid-teardown */
     }
     return 1;
 }
 
 int main(int argc, char **argv)
 {
-    int max_frames = (argc > 1) ? atoi(argv[1]) : 0;
+    int selfclose = (argc > 1 && strcmp(argv[1], "--selfclose") == 0);
+    int max_frames = (argc > 1 && !selfclose) ? atoi(argv[1]) : 0;
 
     lv_init();
     lv_display_t *d1 = lv_sdl_window_create(240, 240);
@@ -93,6 +96,12 @@ int main(int argc, char **argv)
 
         lv_timer_handler();
         frames++;
+        if (selfclose && frames == 40) {
+            SDL_Event q;
+            SDL_memset(&q, 0, sizeof(q));
+            q.type = SDL_QUIT;
+            SDL_PushEvent(&q);
+        }
         if (max_frames > 0 && frames >= max_frames) {
             return 0;
         }

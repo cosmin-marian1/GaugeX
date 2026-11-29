@@ -18,9 +18,9 @@ typedef struct {
 } gauge_cfg_t;
 
 static const gauge_cfg_t k_cfg[UI_GAUGES] = {
-    { GAUGE_RPM,      "RPM",  0.0f, 8000.0f },
-    { GAUGE_OIL_TEMP, "OIL",  0.0f,  160.0f },
-    { GAUGE_COOLANT,  "H2O", 40.0f,  130.0f },
+    { GAUGE_RPM,      "RPM",    0.0f, 8000.0f },
+    { GAUGE_OIL_TEMP, "OIL °C", 0.0f,  160.0f },
+    { GAUGE_COOLANT,  "H2O °C", 40.0f,  130.0f },
 };
 
 struct tach {
