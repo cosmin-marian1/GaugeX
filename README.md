@@ -11,10 +11,24 @@ with a CAN interface: TX-capable, listen-only at power-up for bus detection.
 | PCB | routed, planes filled, DRC 0 errors | [`pcb/README.md`](pcb/README.md) |
 | BOM | generated from the schematic fields | [`pcb/BOM.md`](pcb/BOM.md) |
 | Buck / front-end model | proxy model, timings checked | [`pcb/sim/README.md`](pcb/sim/README.md) |
-| Firmware | not started | [`firmware/README.md`](firmware/README.md) |
+| Firmware | 3 LVGL tachometers, host tests + CI green | [`firmware/README.md`](firmware/README.md) |
 
 Everything still open — including the items that block fabrication — is in
 [`pcb/OPEN-ITEMS.md`](pcb/OPEN-ITEMS.md).
+
+## Preview
+
+![PCB, 3D render](docs/media/pcb_3d.png)
+
+![Firmware UI in the 3D enclosure (real 3D turntable)](docs/media/firmware_in_enclosure_turntable.gif)
+
+More in [`docs/media/`](docs/media/README.md) (screens-only GIF, static hero,
+pseudo-3D yaw).
+
+## What is tested
+
+Host tests, the headless LVGL UI test and the CI status are in
+[`docs/TESTING.md`](docs/TESTING.md); hardware bring-up is still open.
 
 ## Repository map
 
