@@ -1,5 +1,14 @@
 # GaugeX
 
+> [!WARNING]
+> **Concept / design study — never built or tested on hardware.**
+> The PCB and enclosure were not fabricated, and the firmware was validated only
+> by compilation, host unit tests, a headless LVGL test and a PC simulator — not
+> on a real board. Power, CAN, display and timing behaviour are unproven, and
+> `[VERIFY]` marks values that still need bench/datasheet checks. Do not use in a
+> vehicle without a full bring-up and automotive validation.
+> See [`DISCLAIMER.md`](DISCLAIMER.md).
+
 A compact three-gauge automotive pod: three GC9A01 1.28" round SPI displays in
 fused tubes, driven by an STM32G474, on one 3.3 V rail from switched ignition,
 with a CAN interface: TX-capable, listen-only at power-up for bus detection.
