@@ -2,9 +2,25 @@
 
 #if defined(GAUGEX_TARGET)
 #include "stm32g4xx_ll_bus.h"
+#include "stm32g4xx_ll_dma.h"
+#include "stm32g4xx_ll_dmamux.h"
 #include "stm32g4xx_ll_gpio.h"
 #include "stm32g4xx_ll_spi.h"
 #include "board_pins.h"
+
+typedef struct {
+    DMA_TypeDef *dma;
+    uint32_t     ch;
+    uint32_t     dmamux_ch;
+    uint32_t     req;
+} dma_map_t;
+
+/* DMAMUX request ids from the ST headers (SPI1_TX=11, SPI2_TX=13, SPI3_TX=15). */
+static const dma_map_t k_dma[PANEL_COUNT] = {
+    { DMA1, LL_DMA_CHANNEL_1, LL_DMAMUX_CHANNEL_0, LL_DMAMUX_REQ_SPI1_TX },
+    { DMA1, LL_DMA_CHANNEL_2, LL_DMAMUX_CHANNEL_1, LL_DMAMUX_REQ_SPI2_TX },
+    { DMA1, LL_DMA_CHANNEL_3, LL_DMAMUX_CHANNEL_2, LL_DMAMUX_REQ_SPI3_TX },
+};
 
 static SPI_TypeDef *spi_of(panel_t p)
 {
@@ -41,6 +57,7 @@ void spi_dma_init(void)
 #if defined(GAUGEX_TARGET)
     LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
     LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
+    LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA1);
     LL_APB2_GRP1_EnableClock(LL_APB2_GRP1_PERIPH_SPI1);
     LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_SPI2);
     LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_SPI3);
@@ -86,27 +103,38 @@ void spi_dma_init(void)
     LL_SPI_Enable(SPI1);
     LL_SPI_Enable(SPI2);
     LL_SPI_Enable(SPI3);
+
+    /* DMA: one TX channel per panel, memory -> SPI DR, 8-bit. */
+    for (uint32_t i = 0; i < PANEL_COUNT; i++) {
+        LL_DMAMUX_SetRequestID(DMAMUX1, k_dma[i].dmamux_ch, k_dma[i].req);
+        LL_DMA_SetDataTransferDirection(k_dma[i].dma, k_dma[i].ch,
+                                        LL_DMA_DIRECTION_MEMORY_TO_PERIPH);
+        LL_DMA_SetChannelPriorityLevel(k_dma[i].dma, k_dma[i].ch, LL_DMA_PRIORITY_HIGH);
+        LL_DMA_SetMode(k_dma[i].dma, k_dma[i].ch, LL_DMA_MODE_NORMAL);
+        LL_DMA_SetPeriphIncMode(k_dma[i].dma, k_dma[i].ch, LL_DMA_PERIPH_NOINCREMENT);
+        LL_DMA_SetMemoryIncMode(k_dma[i].dma, k_dma[i].ch, LL_DMA_MEMORY_INCREMENT);
+        LL_DMA_SetPeriphSize(k_dma[i].dma, k_dma[i].ch, LL_DMA_PDATAALIGN_BYTE);
+        LL_DMA_SetMemorySize(k_dma[i].dma, k_dma[i].ch, LL_DMA_MDATAALIGN_BYTE);
+    }
 #endif
 }
 
 bool spi_dma_send(panel_t p, const uint8_t *buf, size_t len)
 {
 #if defined(GAUGEX_TARGET)
-    SPI_TypeDef *spi = spi_of(p);
-    if (spi == 0) {
+    if (p >= PANEL_COUNT) {
         return false;
     }
-    /* TODO(DMA): hand off to DMA2 via DMAMUX (RM0440 DMA request mapping
-     * [VERIFY]); blocking now so the display path works. */
-    for (size_t i = 0; i < len; i++) {
-        while (LL_SPI_IsActiveFlag_TXE(spi) == 0) {
-        }
-        LL_SPI_TransmitData8(spi, buf[i]);
+    SPI_TypeDef *spi = spi_of(p);
+    const dma_map_t *m = &k_dma[p];
+    if (spi == 0 || LL_DMA_IsEnabledChannel(m->dma, m->ch) != 0) {
+        return false;   /* busy */
     }
-    while (LL_SPI_IsActiveFlag_TXE(spi) == 0) {
-    }
-    while (LL_SPI_IsActiveFlag_BSY(spi) != 0) {
-    }
+    LL_DMA_ConfigAddresses(m->dma, m->ch, (uint32_t)buf, (uint32_t)&spi->DR,
+                           LL_DMA_DIRECTION_MEMORY_TO_PERIPH);
+    LL_DMA_SetDataLength(m->dma, m->ch, len);
+    LL_SPI_EnableDMAReq_TX(spi);
+    LL_DMA_EnableChannel(m->dma, m->ch);
     return true;
 #else
     (void)p;
@@ -119,8 +147,10 @@ bool spi_dma_send(panel_t p, const uint8_t *buf, size_t len)
 bool spi_dma_busy(panel_t p)
 {
 #if defined(GAUGEX_TARGET)
-    SPI_TypeDef *spi = spi_of(p);
-    return (spi != 0) && (LL_SPI_IsActiveFlag_BSY(spi) != 0);
+    if (p >= PANEL_COUNT) {
+        return false;
+    }
+    return LL_DMA_IsEnabledChannel(k_dma[p].dma, k_dma[p].ch) != 0;
 #else
     (void)p;
     return false;

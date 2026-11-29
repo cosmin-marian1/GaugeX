@@ -8,6 +8,7 @@ numbers printed on each page (the document page, not the viewer page).
 | File | Document | Pages | Use for |
 |---|---|---:|---|
 | `DS_stm32g474cb.pdf` | ST **DS12288 Rev 6** — STM32G474xB/xC/xE datasheet | 236 | pinout, AF table, current, BOR, package |
+| `GC9A01A.pdf` | GalaxyCore **GC9A01A** — 240×240 round TFT driver IC | 192 | command set, power-on sequence, CASET/RASET/RAMWR |
 | `lm5164-q1.pdf` | TI **SNVSB51C** — LM5164-Q1 100 V / 1 A buck | 41 | VIN range, on-time, UVLO, layout |
 | `tcan334.pdf` | TI **TCAN33x Rev F** — TCAN330/332/334/337 | 47 | pin functions, silent vs standby, loop |
 | `tps54360b-q1.pdf` | TI **TPS54360B-Q1** — 60 V / 3.5 A buck | 50 | alternate buck, 4.5 V min VIN |
@@ -64,11 +65,28 @@ continuous listen-only.
 |---|---|---:|---|
 | Operating VIN | 5 | 3 | **4.5 V … 60 V** |
 
+### GC9A01A — datasheet V1.0
+
+| Topic | Section | Page | Result |
+|---|---|---|---|
+| Sleep Out (11h) | 6.2.4 | 103 | wait >= 5 ms after SLPOUT before next command |
+| Display Inversion ON (21h) | 6.2.8 | 108 | inversion |
+| Display ON (29h) | 6.2.10 | 110 | |
+| Column Address Set (2Ah) | 6.2.11 | 111 | CASET window |
+| Row Address Set (2Bh) | 6.2.12 | 113 | RASET window |
+| Memory Write (2Ch) | 6.2.13 | 115 | RAMWR, RGB565 |
+| Memory Access Control (36h) | 6.2.18 | 127 | MADCTL orientation / BGR |
+| COLMOD (3Ah) | 6.2.22 | 135 | `0x05` = 16-bit RGB565 |
+
+The panel-dependent values (MADCTL 0x36 and inversion 0x21) stay `[VERIFY]` in
+`firmware/src/drivers/gc9a01.c` until a module is in hand.
+
 ## Missing documents
 
 These are still needed before the schematic is frozen:
 
-- GC9A01 1.28" module pinout / vendor datasheet (8 vs 7 pin, BL current)
+- GC9A01 1.28" **module** pinout / vendor datasheet (8 vs 7 pin, BL current) — the
+  GC9A01A **IC** datasheet is now present
 - Molex Micro-Fit 3.0 cable-end drawing (`43025-0400`, `43030-0007`)
 - JST-SH right-angle drawing (`SM08B-SRSS-TB`, `SM04B-SRSS-TB`)
 - 8 MHz crystal datasheet (load capacitance)

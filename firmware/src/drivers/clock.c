@@ -29,7 +29,8 @@ static void clock_hsi_16(void)
 }
 
 /* Car: 8 MHz HSE -> PLLM=2 (4 MHz), PLLN=85 (340 MHz VCO), PLLR=2 (170 MHz).
- * Range 1 boost + flash latency per RM0440 RCC/FLASH. [VERIFY] */
+ * Range 1 boost + 4 flash wait states. DS12288 §3.3.3 points to the RM0440
+ * wait-state table; RM0440 is not vendored, so the latency stays [VERIFY]. */
 static void clock_hse_170(void)
 {
     LL_FLASH_SetLatency(LL_FLASH_LATENCY_4);        /* [VERIFY] 170 MHz */

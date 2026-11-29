@@ -53,6 +53,7 @@ add_executable(gaugex.elf
     ${FW}/src/drivers/buttons.c
     ${HAL_DIR}/Src/stm32g4xx_ll_spi.c
     ${HAL_DIR}/Src/stm32g4xx_ll_adc.c
+    ${HAL_DIR}/Src/stm32g4xx_ll_dma.c
     ${HAL_DIR}/Src/stm32g4xx_hal.c
     ${HAL_DIR}/Src/stm32g4xx_hal_cortex.c
     ${HAL_DIR}/Src/stm32g4xx_hal_rcc.c

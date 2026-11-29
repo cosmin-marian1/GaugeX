@@ -7,8 +7,21 @@
 #include "stm32g4xx_ll_gpio.h"
 #include "board_pins.h"
 
-/* Command codes below are [VERIFY] against the GC9A01A datasheet (not vendored
- * yet). The init sequence is intentionally not guessed. */
+/*
+ * GC9A01 command codes and the minimal power-on sequence come from
+ * docs/datasheets/GC9A01A.pdf (SLPOUT 11h, COLMOD 3Ah, MADCTL 36h, INVON 21h,
+ * DISPON 29h, CASET 2Ah, RASET 2Bh, RAMWR 2Ch). Panel-dependent values
+ * (MADCTL orientation/BGR, inversion) are marked [VERIFY].
+ */
+
+static uint8_t s_chunk[480];   /* 240 px, byte-swapped RGB565 */
+
+static void delay_ms(uint32_t ms)
+{
+    /* Rough busy loop; RCC-driven timer later. */
+    for (volatile uint32_t i = 0; i < ms * 4000u; i++) {
+    }
+}
 
 static GPIO_TypeDef *port_of(uint32_t n)
 {
@@ -68,11 +81,20 @@ static void set_dc(panel_t p, bool data)
     }
 }
 
+static void send_blocking(panel_t p, const uint8_t *d, size_t n)
+{
+    while (spi_dma_busy(p)) {
+    }
+    (void)spi_dma_send(p, d, n);
+    while (spi_dma_busy(p)) {
+    }
+}
+
 static void write_cmd(panel_t p, uint8_t cmd)
 {
     cs_assert(p);
     set_dc(p, false);
-    (void)spi_dma_send(p, &cmd, 1);
+    send_blocking(p, &cmd, 1);
     cs_release(p);
 }
 
@@ -80,7 +102,7 @@ static void write_data(panel_t p, const uint8_t *d, size_t n)
 {
     cs_assert(p);
     set_dc(p, true);
-    (void)spi_dma_send(p, d, n);
+    send_blocking(p, d, n);
     cs_release(p);
 }
 
@@ -91,22 +113,41 @@ void gc9a01_reset(void)
 #if defined(GAUGEX_TARGET)
     pin_out(DISP_RST_PORT, DISP_RST_PIN);
     pin_set(DISP_RST_PORT, DISP_RST_PIN, true);
-    for (volatile uint32_t i = 0; i < 100000u; i++) {
-    }
+    delay_ms(10);
     pin_set(DISP_RST_PORT, DISP_RST_PIN, false);
-    for (volatile uint32_t i = 0; i < 100000u; i++) {
-    }
+    delay_ms(10);
     pin_set(DISP_RST_PORT, DISP_RST_PIN, true);
-    for (volatile uint32_t i = 0; i < 100000u; i++) {
-    }
+    delay_ms(120);
 #endif
 }
 
 void gc9a01_init(panel_t p)
 {
-    /* TODO: sleep-out / pixel format RGB565 / MADCTL / inversion sequence from
-     * the GC9A01A datasheet. Do not invent register values. */
+#if defined(GAUGEX_TARGET)
+    gc9a01_reset();
+
+    write_cmd(p, 0x01u);            /* SWRESET */
+    delay_ms(120);
+    write_cmd(p, 0x11u);            /* SLPOUT */
+    delay_ms(120);
+
+    {
+        uint8_t colmod = 0x05u;     /* 16-bit RGB565 [VERIFY] */
+        write_cmd(p, 0x3Au);        /* COLMOD */
+        write_data(p, &colmod, 1);
+    }
+    {
+        uint8_t madctl = 0x00u;     /* orientation / BGR [VERIFY] */
+        write_cmd(p, 0x36u);        /* MADCTL */
+        write_data(p, &madctl, 1);
+    }
+
+    write_cmd(p, 0x21u);            /* INVON [VERIFY] */
+    write_cmd(p, 0x29u);            /* DISPON */
+    delay_ms(20);
+#else
     (void)p;
+#endif
 }
 
 void gc9a01_set_window(panel_t p, uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1)
@@ -114,11 +155,11 @@ void gc9a01_set_window(panel_t p, uint16_t x0, uint16_t y0, uint16_t x1, uint16_
 #if defined(GAUGEX_TARGET)
     uint8_t caset[4] = {(uint8_t)(x0 >> 8), (uint8_t)x0, (uint8_t)(x1 >> 8), (uint8_t)x1};
     uint8_t raset[4] = {(uint8_t)(y0 >> 8), (uint8_t)y0, (uint8_t)(y1 >> 8), (uint8_t)y1};
-    write_cmd(p, 0x2Au);            /* CASET [VERIFY] */
+    write_cmd(p, 0x2Au);            /* CASET */
     write_data(p, caset, 4);
-    write_cmd(p, 0x2Bu);            /* RASET [VERIFY] */
+    write_cmd(p, 0x2Bu);            /* RASET */
     write_data(p, raset, 4);
-    write_cmd(p, 0x2Cu);            /* RAMWR [VERIFY] */
+    write_cmd(p, 0x2Cu);            /* RAMWR */
 #else
     (void)p;
     (void)x0;
@@ -133,12 +174,26 @@ void gc9a01_blit_strip(panel_t p, const uint16_t *px,
 {
 #if defined(GAUGEX_TARGET)
     gc9a01_set_window(p, x, y, (uint16_t)(x + w - 1u), (uint16_t)(y + h - 1u));
+
     cs_assert(p);
     set_dc(p, true);
-    for (uint32_t i = 0; i < (uint32_t)w * (uint32_t)h; i++) {
-        uint8_t b[2] = {(uint8_t)(px[i] >> 8), (uint8_t)(px[i] & 0xFFu)};
-        (void)spi_dma_send(p, b, 2);
+
+    uint32_t total = (uint32_t)w * (uint32_t)h;
+    uint32_t i = 0;
+    while (i < total) {
+        uint32_t n = total - i;
+        if (n > 240u) {
+            n = 240u;
+        }
+        for (uint32_t k = 0; k < n; k++) {
+            uint16_t v = px[i + k];
+            s_chunk[2u * k] = (uint8_t)(v >> 8);
+            s_chunk[2u * k + 1u] = (uint8_t)(v & 0xFFu);
+        }
+        send_blocking(p, s_chunk, (size_t)n * 2u);
+        i += n;
     }
+
     cs_release(p);
 #else
     (void)p;
