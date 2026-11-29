@@ -32,13 +32,13 @@ jobs:
       - name: UI test (headless LVGL)
         run: |
           cmake -S firmware -B build-ui -G Ninja \
-                -DLVGL_DIR=/tmp/lvgl -DLV_CONF_DIR=firmware/size-probe
+                -DLVGL_DIR=/tmp/lvgl -DLV_CONF_DIR=size-probe
           cmake --build build-ui
           ctest --test-dir build-ui --output-on-failure
 
       - name: Simulator (headless)
         run: |
           cmake -S firmware -B build-sim -G Ninja -DBUILD_SIM=ON \
-                -DLVGL_DIR=/tmp/lvgl -DLV_CONF_DIR=firmware/host/sim
+                -DLVGL_DIR=/tmp/lvgl -DLV_CONF_DIR=host/sim
           cmake --build build-sim
           SDL_VIDEODRIVER=dummy ./build-sim/sim 100

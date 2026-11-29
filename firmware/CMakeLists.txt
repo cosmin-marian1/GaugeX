@@ -26,6 +26,13 @@ target_compile_options(test_core PRIVATE -Wall -Wextra -Werror)
 enable_testing()
 add_test(NAME core COMMAND test_core)
 
+if(LVGL_DIR AND NOT IS_ABSOLUTE "${LVGL_DIR}")
+    get_filename_component(LVGL_DIR "${LVGL_DIR}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
+if(LV_CONF_DIR AND NOT IS_ABSOLUTE "${LV_CONF_DIR}")
+    get_filename_component(LV_CONF_DIR "${LV_CONF_DIR}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
+
 # Optional headless LVGL 9 UI test. Needs an LVGL 9 checkout and a dir with
 # lv_conf.h (e.g. size-probe):
 #   cmake -S . -B build-ui -DLVGL_DIR=/path/to/lvgl -DLV_CONF_DIR=size-probe
