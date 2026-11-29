@@ -28,6 +28,9 @@ and the supported-PID bitmaps.
 ## Status
 
 - [x] `board_pins.h` (transcribed from `pcb/DESIGN.md` §5)
+- [x] parity check `board_pins.h` vs KiCad netlist
 - [x] `can_decode` + `gauges` + host tests
-- [ ] parity check `board_pins.h` vs KiCad netlist
-- [ ] drivers, LVGL UI, MCU integration
+- [x] drivers skeleton (clock, fdcan, spi_dma, gc9a01, adc, buttons),
+      `frame_ring`, `debounce`
+- [ ] drivers LL implementation (needs board + CubeG4)
+- [ ] LVGL UI + MCU integration

@@ -7,7 +7,15 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 # Host-testable core: no HAL, no board.
 add_library(gaugex_core STATIC
     src/can_decode.c
-    src/gauges.c)
+    src/gauges.c
+    src/frame_ring.c
+    src/debounce.c
+    src/drivers/clock.c
+    src/drivers/fdcan.c
+    src/drivers/spi_dma.c
+    src/drivers/gc9a01.c
+    src/drivers/adc.c
+    src/drivers/buttons.c)
 target_include_directories(gaugex_core PUBLIC include)
 target_compile_options(gaugex_core PRIVATE -Wall -Wextra -Werror)
 

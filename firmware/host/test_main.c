@@ -4,6 +4,8 @@
 
 #include "can_decode.h"
 #include "gauges.h"
+#include "frame_ring.h"
+#include "debounce.h"
 
 static int failures;
 
@@ -101,12 +103,61 @@ static void test_gauges(void)
     CHECK(fabsf(g[GAUGE_COOLANT].value - 80.0f) < 0.01f);
 }
 
+static void test_frame_ring(void)
+{
+    can_frame_t storage[8];
+    frame_ring_t r;
+    frame_ring_init(&r, storage, 8);
+
+    CHECK(frame_ring_used(&r) == 0);
+
+    can_frame_t f = {0};
+    f.id = 0x123;
+    f.dlc = 2;
+    f.data[0] = 0xAA;
+
+    for (int i = 0; i < 7; i++) {
+        CHECK(frame_ring_push(&r, &f));
+    }
+    CHECK(frame_ring_used(&r) == 7);
+    CHECK(!frame_ring_push(&r, &f));      /* full (one slot reserved) */
+
+    can_frame_t out;
+    CHECK(frame_ring_pop(&r, &out));
+    CHECK(out.id == 0x123);
+    CHECK(frame_ring_used(&r) == 6);
+    CHECK(frame_ring_push(&r, &f));
+}
+
+static void test_debounce(void)
+{
+    debounce_t d;
+    debounce_init(&d, 3, false);
+
+    CHECK(!debounce_update(&d, true));    /* 1 */
+    CHECK(!debounce_update(&d, true));    /* 2 */
+    CHECK(debounce_update(&d, true));     /* 3 -> changes */
+    CHECK(d.stable);
+
+    CHECK(!debounce_update(&d, false));   /* bounce resets the count */
+    CHECK(d.stable);
+
+    debounce_init(&d, 2, true);
+    CHECK(!debounce_update(&d, true));    /* count 1, already stable high */
+    CHECK(!debounce_update(&d, true));    /* count 2, still no change */
+    CHECK(!debounce_update(&d, false));   /* raw change, count 1 */
+    CHECK(debounce_update(&d, false));    /* count 2 -> changes to low */
+    CHECK(!d.stable);
+}
+
 int main(void)
 {
     test_single_frame();
     test_supported_pids();
     test_multiframe();
     test_gauges();
+    test_frame_ring();
+    test_debounce();
 
     if (failures) {
         printf("%d FAILURE(S)\n", failures);
