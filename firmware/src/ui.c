@@ -10,7 +10,7 @@ LV_FONT_DECLARE(custom_font_28);
 
 #define UI_GAUGES   3
 #define NUM_LABELS  5
-#define LABEL_RADIUS 74
+#define LABEL_RADIUS 52
 
 typedef struct {
     gauge_id_t id;
