@@ -27,9 +27,18 @@ cmake -S . -B build-ui -DLVGL_DIR=/path/to/lvgl -DLV_CONF_DIR=size-probe
 cmake --build build-ui && ctest --test-dir build-ui --output-on-failure
 ```
 
-The SDL2 simulator (`lv_port_pc_eclipse`) needs `SDL2-devel`, which is not
-installable without `sudo` here; the headless test covers object creation and
-value updates.
+## SDL2 simulator (PC)
+
+```bash
+cmake -S . -B build-sim -DBUILD_SIM=ON \
+      -DLVGL_DIR=/path/to/lvgl -DLV_CONF_DIR=host/sim
+cmake --build build-sim -j
+./build-sim/sim            # window; Esc/close to quit
+SDL_VIDEODRIVER=dummy ./build-sim/sim 200   # headless smoke test
+```
+
+`host/sim/main.c` replays synthetic OBD-II mode 01 responses through
+`can_decode` -> `gauges` -> `ui` (speed sweep, rpm, coolant, fuel, battery).
 
 `can_decode` consumes **only mode 01 read responses** (AGENTS.md rule 6). It
 handles ISO-TP single-frame and multi-frame reassembly, decodes a core PID set

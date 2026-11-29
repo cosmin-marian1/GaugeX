@@ -29,11 +29,26 @@ add_test(NAME core COMMAND test_core)
 # Optional headless LVGL 9 UI test. Needs an LVGL 9 checkout and a dir with
 # lv_conf.h (e.g. size-probe):
 #   cmake -S . -B build-ui -DLVGL_DIR=/path/to/lvgl -DLV_CONF_DIR=size-probe
-if(LVGL_DIR AND LV_CONF_DIR)
+if(NOT BUILD_SIM AND LVGL_DIR AND LV_CONF_DIR)
     file(GLOB_RECURSE LVGL_SRC ${LVGL_DIR}/src/*.c)
     add_executable(ui_test host/ui_test.c src/ui.c ${LVGL_SRC})
     target_include_directories(ui_test PRIVATE include ${LVGL_DIR} ${LV_CONF_DIR})
     target_compile_definitions(ui_test PRIVATE LV_CONF_INCLUDE_SIMPLE)
     target_link_libraries(ui_test PRIVATE gaugex_core m)
     add_test(NAME ui COMMAND ui_test)
+endif()
+
+# Optional SDL2 simulator:
+#   cmake -S . -B build-sim -DBUILD_SIM=ON -DLVGL_DIR=/path/to/lvgl -DLV_CONF_DIR=host/sim
+option(BUILD_SIM "Build the SDL2 simulator" OFF)
+if(BUILD_SIM AND LVGL_DIR AND LV_CONF_DIR)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(SDL2 REQUIRED sdl2)
+    file(GLOB_RECURSE LVGL_SRC ${LVGL_DIR}/src/*.c)
+    add_executable(sim host/sim/main.c src/ui.c ${LVGL_SRC})
+    target_include_directories(sim PRIVATE include ${LVGL_DIR} ${LV_CONF_DIR} ${SDL2_INCLUDE_DIRS})
+    target_compile_definitions(sim PRIVATE LV_CONF_INCLUDE_SIMPLE
+                                         "UI_FONT_BIG=&lv_font_montserrat_28")
+    target_link_directories(sim PRIVATE ${SDL2_LIBRARY_DIRS})
+    target_link_libraries(sim PRIVATE gaugex_core m ${SDL2_LIBRARIES})
 endif()
