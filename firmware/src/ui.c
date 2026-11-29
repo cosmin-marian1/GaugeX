@@ -8,7 +8,9 @@ LV_FONT_DECLARE(custom_font_28);
 #define UI_FONT_BIG (&lv_font_montserrat_14)
 #endif
 
-#define UI_GAUGES 3
+#define UI_GAUGES   3
+#define NUM_LABELS  5
+#define LABEL_RADIUS 74
 
 typedef struct {
     gauge_id_t id;
@@ -17,7 +19,6 @@ typedef struct {
     float max;
 } gauge_cfg_t;
 
-/* One tachometer per panel: RPM, oil temperature, water (coolant) temperature. */
 static const gauge_cfg_t k_cfg[UI_GAUGES] = {
     { GAUGE_RPM,      "RPM",  0.0f, 8000.0f },
     { GAUGE_OIL_TEMP, "OIL",  0.0f,  160.0f },
@@ -25,7 +26,6 @@ static const gauge_cfg_t k_cfg[UI_GAUGES] = {
 };
 
 struct tach {
-    lv_obj_t *scale;
     lv_obj_t *arc;
     lv_obj_t *value;
 };
@@ -49,38 +49,58 @@ static lv_color_t heat_color(float f)
 
 static void make_tach(struct tach *t, lv_obj_t *scr, const gauge_cfg_t *cfg)
 {
-    t->scale = lv_scale_create(scr);
-    lv_obj_set_size(t->scale, 216, 216);
-    lv_obj_center(t->scale);
-    lv_scale_set_mode(t->scale, LV_SCALE_MODE_ROUND_INNER);
-    lv_scale_set_range(t->scale, (int32_t)cfg->min, (int32_t)cfg->max);
-    lv_scale_set_total_tick_count(t->scale, 21);
-    lv_scale_set_major_tick_every(t->scale, 5);
-    lv_scale_set_angle_range(t->scale, 270);
-    lv_scale_set_rotation(t->scale, 135);
-    lv_scale_set_label_show(t->scale, cfg->id == GAUGE_RPM);
-    lv_obj_set_style_line_color(t->scale, lv_color_make(70, 70, 70), LV_PART_MAIN);
-    lv_obj_set_style_line_width(t->scale, 2, LV_PART_MAIN);
-    lv_obj_set_style_line_color(t->scale, lv_color_make(200, 200, 200), LV_PART_INDICATOR);
-    lv_obj_set_style_line_width(t->scale, 3, LV_PART_INDICATOR);
-    lv_obj_set_style_text_color(t->scale, lv_color_make(140, 140, 140), LV_PART_MAIN);
-    lv_obj_set_style_text_font(t->scale, &lv_font_montserrat_14, LV_PART_MAIN);
+    /* Outer tick ring (no labels; numbers are placed manually inside). */
+    lv_obj_t *scale = lv_scale_create(scr);
+    lv_obj_set_size(scale, 216, 216);
+    lv_obj_center(scale);
+    lv_scale_set_mode(scale, LV_SCALE_MODE_ROUND_INNER);
+    lv_scale_set_range(scale, (int32_t)cfg->min, (int32_t)cfg->max);
+    lv_scale_set_total_tick_count(scale, 21);
+    lv_scale_set_major_tick_every(scale, 5);
+    lv_scale_set_angle_range(scale, 270);
+    lv_scale_set_rotation(scale, 135);
+    lv_scale_set_label_show(scale, false);
+    lv_obj_set_style_line_color(scale, lv_color_make(70, 70, 70), LV_PART_MAIN);
+    lv_obj_set_style_line_width(scale, 2, LV_PART_MAIN);
+    lv_obj_set_style_line_color(scale, lv_color_make(200, 200, 200), LV_PART_INDICATOR);
+    lv_obj_set_style_line_width(scale, 3, LV_PART_INDICATOR);
 
+    /* Colored fill ring, inside the ticks. */
     t->arc = lv_arc_create(scr);
-    lv_obj_set_size(t->arc, 190, 190);
+    lv_obj_set_size(t->arc, 186, 186);
     lv_obj_center(t->arc);
     lv_arc_set_bg_angles(t->arc, 135, 45);
     lv_arc_set_range(t->arc, (int32_t)cfg->min, (int32_t)cfg->max);
     lv_arc_set_value(t->arc, (int32_t)cfg->min);
-    lv_obj_set_style_arc_width(t->arc, 10, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(t->arc, 8, LV_PART_MAIN);
     lv_obj_set_style_arc_color(t->arc, lv_color_make(30, 30, 30), LV_PART_MAIN);
-    lv_obj_set_style_arc_width(t->arc, 10, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_width(t->arc, 8, LV_PART_INDICATOR);
     lv_obj_set_style_arc_color(t->arc, lv_color_make(255, 255, 255), LV_PART_INDICATOR);
     lv_obj_set_style_arc_rounded(t->arc, true, LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(t->arc, 0, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(t->arc, 0, LV_PART_KNOB);
     lv_obj_set_style_pad_all(t->arc, 0, LV_PART_KNOB);
 
+    /* Fixed numbers, inside the ring. */
+    for (int k = 0; k < NUM_LABELS; k++) {
+        float frac = (float)k / (float)(NUM_LABELS - 1);
+        float val = cfg->min + frac * (cfg->max - cfg->min);
+        int angle = (135 + (int)(270.0f * frac)) % 360;
+        int32_t c = lv_trigo_cos(angle);
+        int32_t s = lv_trigo_sin(angle);
+        int dx = (int)((LABEL_RADIUS * c) >> LV_TRIGO_SHIFT);
+        int dy = (int)((LABEL_RADIUS * s) >> LV_TRIGO_SHIFT);
+
+        lv_obj_t *lbl = lv_label_create(scr);
+        char b[8];
+        lv_snprintf(b, sizeof(b), "%d", (int)(val + 0.5f));
+        lv_label_set_text(lbl, b);
+        lv_obj_set_style_text_color(lbl, lv_color_make(150, 150, 150), 0);
+        lv_obj_set_style_text_font(lbl, &lv_font_montserrat_14, 0);
+        lv_obj_align(lbl, LV_ALIGN_CENTER, dx, dy);
+    }
+
+    /* Center value + unit. */
     t->value = lv_label_create(scr);
     lv_label_set_text(t->value, "--");
     lv_obj_set_style_text_color(t->value, lv_color_make(255, 255, 255), 0);

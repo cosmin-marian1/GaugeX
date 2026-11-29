@@ -34,6 +34,15 @@ static void feed_obd(uint8_t pid, uint8_t a, uint8_t b, bool two_bytes)
     (void)can_decode_frame(&g_state, &f);
 }
 
+static int quit_watch(void *userdata, SDL_Event *e)
+{
+    (void)userdata;
+    if (e->type == SDL_QUIT) {
+        exit(0);   /* clean exit on window close (multi-display GL quirk) */
+    }
+    return 1;
+}
+
 int main(int argc, char **argv)
 {
     int max_frames = (argc > 1) ? atoi(argv[1]) : 0;
@@ -48,6 +57,7 @@ int main(int argc, char **argv)
     }
     lv_sdl_mouse_create();
     lv_sdl_keyboard_create();
+    SDL_AddEventWatch(quit_watch, NULL);
 
     can_decode_init(&g_state);
     ui_t *ui = ui_create();
