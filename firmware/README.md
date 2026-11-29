@@ -83,7 +83,7 @@ Notes:
 - [x] drivers: clock (LL), spi (LL, blocking), adc (LL), buttons (LL),
       fdcan (HAL), gc9a01 (plumbing)
 - [x] target cross-build (`firmware/target`, bring-up ELF)
-- [x] **LVGL 9 on target**: 3 displays, full ELF **126,648 B flash** (fits 128 KiB,
+- [x] **LVGL 9 on target**: 3 displays, full ELF **126,656 B flash** (fits 128 KiB,
       ~4.2 KiB headroom), bss 85,660 B (~12.6 KiB SRAM free)
 - [x] 1 ms SysTick (`LVGL` tick) and `firmware/target/flash.sh` (OpenOCD/SWD)
 - [ ] GC9A01 module datasheet (pinout / BL), theme/styling
