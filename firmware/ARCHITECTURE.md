@@ -252,7 +252,8 @@ default H = 16  →  15,360 B / display  →  46,080 B for 3 displays (45 KiB)
 | **No-LVGL** RAM (buffers + app + drivers) | 45 KiB + ~15–25 KiB | `[VERIFY]` (measure per milestone) |
 | **No-LVGL** flash | not yet measured | B1 milestone |
 | **LVGL 9** RAM (LVGL heap 64 KiB + static) | 66,068 B | **measured (A0)** |
-| **LVGL 9** flash, minimal config | **141,484 B** | **measured (A0)** — overflows 128 KiB by 10,412 B |
+| **LVGL 9** flash, minimal + custom digits font | **120,400 B** | **measured (A0)** — fits 128 KiB, ~10.7 KiB headroom |
+| **LVGL 9** flash, minimal + Montserrat 28-compressed | 141,484 B | measured — overflows by 10,412 B |
 | **LVGL 9** flash, default template | 273,736 B | measured (A0), reference |
 
 **LVGL 9 and strip buffers do not stack:** with LVGL 9 the LVGL *draw buffer is
@@ -260,13 +261,15 @@ the DMA source*, so the strip buffers above are replaced, not added.
 
 **A0 measurement** (LVGL 9.6.0, `arm-none-eabi-gcc` 13.3.1, `-Os`, Cortex-M4F,
 `arm-none-eabi-size`): minimal config = arc / bar / label / scale (plus line and
-image, required by `lv_scale`), Montserrat 14 + 28-compressed, RGB565-only draw,
-`LV_USE_THEME_DEFAULT 0`, `LV_USE_FLEX/GRID 0`, `LV_MEM_SIZE` 64 KiB. Result
-**141,484 B flash + 66,068 B RAM → does not fit 128 KiB flash by 10,412 B**; the
-stock template is 273,736 B. Decision input: LVGL 9 is viable only with a
-**custom trimmed font** (digits + unit glyphs, replaces ≈20 KiB of font tables)
-and the minimal widget set; a hand-rolled renderer avoids both the flash and the
-64 KiB LVGL heap.
+image, required by `lv_scale`), RGB565-only draw, `LV_USE_THEME_DEFAULT 0`,
+`LV_USE_FLEX/GRID 0`, `LV_MEM_SIZE` 64 KiB. With Montserrat 14 (default) and a
+**custom digits-only 28 px font** (`lv_font_conv` 1.5.3, chars `0-9 . /`) the
+size is **120,400 B flash + 66,068 B RAM → fits 128 KiB flash with ~10.7 KiB
+headroom**. Stock Montserrat 28-compressed pushes it to 141,484 B (overflow by
+10,412 B); the full LVGL template is 273,736 B. Decision input: LVGL 9 is viable
+on the G474CB **only** with a trimmed font and the minimal widget set; the 64 KiB
+LVGL heap plus a draw buffer leaves ~47 KiB of SRAM for app + stack. A
+hand-rolled renderer avoids both. Probe: `firmware/size-probe/`.
 
 ---
 
