@@ -250,13 +250,23 @@ default H = 16  →  15,360 B / display  →  46,080 B for 3 displays (45 KiB)
 | SRAM total | 128 KB | DS12288 §3.5 p. 20 |
 | Strip buffers, 3 displays, H=16 | 45 KiB | formula above |
 | **No-LVGL** RAM (buffers + app + drivers) | 45 KiB + ~15–25 KiB | `[VERIFY]` (measure per milestone) |
-| **No-LVGL** flash | measured in A0 | back-filled from `arm-none-eabi-size` |
-| **LVGL 9** RAM (draw buf + pool + state) | ~50–70 KiB | `[VERIFY]` |
-| **LVGL 9** flash (widgets + fonts) | measured in A0 | back-filled from `arm-none-eabi-size` |
+| **No-LVGL** flash | not yet measured | B1 milestone |
+| **LVGL 9** RAM (LVGL heap 64 KiB + static) | 66,068 B | **measured (A0)** |
+| **LVGL 9** flash, minimal config | **141,484 B** | **measured (A0)** — overflows 128 KiB by 10,412 B |
+| **LVGL 9** flash, default template | 273,736 B | measured (A0), reference |
 
 **LVGL 9 and strip buffers do not stack:** with LVGL 9 the LVGL *draw buffer is
-the DMA source*, so the strip buffers above are replaced, not added. The flash
-estimates are replaced by the A0 measurement (`arm-none-eabi-size`) once it runs.
+the DMA source*, so the strip buffers above are replaced, not added.
+
+**A0 measurement** (LVGL 9.6.0, `arm-none-eabi-gcc` 13.3.1, `-Os`, Cortex-M4F,
+`arm-none-eabi-size`): minimal config = arc / bar / label / scale (plus line and
+image, required by `lv_scale`), Montserrat 14 + 28-compressed, RGB565-only draw,
+`LV_USE_THEME_DEFAULT 0`, `LV_USE_FLEX/GRID 0`, `LV_MEM_SIZE` 64 KiB. Result
+**141,484 B flash + 66,068 B RAM → does not fit 128 KiB flash by 10,412 B**; the
+stock template is 273,736 B. Decision input: LVGL 9 is viable only with a
+**custom trimmed font** (digits + unit glyphs, replaces ≈20 KiB of font tables)
+and the minimal widget set; a hand-rolled renderer avoids both the flash and the
+64 KiB LVGL heap.
 
 ---
 
