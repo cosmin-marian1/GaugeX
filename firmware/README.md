@@ -1,9 +1,33 @@
 # Firmware
 
-STM32 firmware goes here.
+STM32G474CB firmware. Design: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+Host-testable core runs on x86; MCU drivers and LVGL UI come next.
 
-Planned: display init/driver for three GC9A01 panels over SPI, gauge rendering,
-panel-button handling and CAN/sensor input for the automotive signals.
+## Layout
 
-The hardware is the same in every car (universal core); only the shell changes,
-so one firmware image serves all presets.
+| Path | Contents |
+|---|---|
+| `include/` | public headers: `board_pins.h`, `can_frame.h`, `can_decode.h`, `gauges.h` |
+| `src/` | host-testable core: `can_decode.c` (OBD-II / ISO-TP), `gauges.c` |
+| `host/` | host unit tests (`test_main.c`) |
+| `drivers/` | MCU drivers (clock, fdcan, spi_dma, gc9a01, adc, buttons) — TODO |
+| `size-probe/` | A0 LVGL 9 flash/RAM measurement |
+
+## Host tests
+
+```bash
+cmake -S . -B build && cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+`can_decode` consumes **only mode 01 read responses** (AGENTS.md rule 6). It
+handles ISO-TP single-frame and multi-frame reassembly, decodes a core PID set
+(RPM, speed, coolant, intake, throttle, fuel level, battery, baro, engine load)
+and the supported-PID bitmaps.
+
+## Status
+
+- [x] `board_pins.h` (transcribed from `pcb/DESIGN.md` §5)
+- [x] `can_decode` + `gauges` + host tests
+- [ ] parity check `board_pins.h` vs KiCad netlist
+- [ ] drivers, LVGL UI, MCU integration
